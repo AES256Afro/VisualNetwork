@@ -4,10 +4,11 @@
   .venv/bin/pip install -r requirements.txt pyinstaller pillow
   .venv/bin/python build.py
 
-macOS: dist/VisualNetwork.app and dist/VisualNetwork-<version>-mac.zip
+macOS: dist/VisualNetwork.app and dist/VisualNetwork-<version>-macos-<arch>.zip
 Windows: dist/VisualNetwork/VisualNetwork.exe and dist/VisualNetwork-<version>-windows.zip
 """
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,8 @@ def main():
     os.chdir(ROOT)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "VisualNetwork.spec"], check=True)
     if sys.platform == "darwin":
-        zip_path = f"dist/VisualNetwork-{__version__}-mac.zip"
+        # PyInstaller builds for the running Python's architecture only, so name the zip after it.
+        zip_path = f"dist/VisualNetwork-{__version__}-macos-{platform.machine()}.zip"
         # ditto keeps the bundle's symlinks and code signature intact; a plain zip breaks them.
         subprocess.run(["ditto", "-c", "-k", "--keepParent", "dist/VisualNetwork.app", zip_path], check=True)
         print(f"\nBuilt dist/VisualNetwork.app and {zip_path}")

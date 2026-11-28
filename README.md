@@ -35,7 +35,7 @@ On Windows, run from an Administrator terminal to see every process's ports.
 .venv/bin/python build.py
 ```
 
-This builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-mac.zip` on macOS (`dist/VisualNetwork/VisualNetwork.exe` and a zip on Windows). Drag the app to Applications. It keeps its settings, device list and vendor database in `~/Library/Application Support/VisualNetwork` (`%APPDATA%\VisualNetwork` on Windows).
+This builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip` on macOS (`dist/VisualNetwork/VisualNetwork.exe` and a zip on Windows). Drag the app to Applications. It keeps its settings, device list and vendor database in `~/Library/Application Support/VisualNetwork` (`%APPDATA%\VisualNetwork` on Windows).
 
 On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. The build is signed ad hoc, not notarized, so a copy downloaded from elsewhere needs right-click > Open the first time. Rebuilding changes the signature, and macOS may ask for Local Network access again.
 

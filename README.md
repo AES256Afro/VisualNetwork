@@ -37,7 +37,22 @@ On Windows, run from an Administrator terminal to see every process's ports.
 
 This builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip` on macOS (`dist/VisualNetwork/VisualNetwork.exe` and a zip on Windows). Drag the app to Applications. It keeps its settings, device list and vendor database in `~/Library/Application Support/VisualNetwork` (`%APPDATA%\VisualNetwork` on Windows).
 
-On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. The build is signed ad hoc, not notarized, so a copy downloaded from elsewhere needs right-click > Open the first time. Rebuilding changes the signature, and macOS may ask for Local Network access again.
+### First launch of a downloaded copy
+
+The app is signed ad hoc, not notarized, so the first time you open a copy downloaded from the internet (for example from the GitHub release) macOS says *"VisualNetwork" Not Opened: Apple could not verify "VisualNetwork" is free of malware*. Right-click > Open no longer gets past this (Apple removed it in macOS 15). Either:
+
+- Click **Done**, open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** next to the VisualNetwork message, enter your password and confirm. It opens normally after that.
+- Or remove the download flag from this one app in Terminal:
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/VisualNetwork.app
+  ```
+
+An app you build yourself with `build.py` is not flagged and opens directly.
+
+### Local Network access
+
+On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. Rebuilding changes the signature, and macOS may ask again.
 
 ## What it collects
 
@@ -77,6 +92,6 @@ static/*.html              launcher (index.html) and the five views
 
 ## Open
 
-- The macOS app is not notarized (needs an Apple Developer ID). The Windows build has not been made or tested.
+- The macOS app is not notarized (needs an Apple Developer Program membership and a Developer ID certificate), so every downloaded copy needs the Open Anyway step above. The Windows build has not been made or tested.
 - Sweeps are limited to a /24; larger subnets sweep only the /24 around this computer.
 - Windows path is written against `netstat`/`route`/`arp` output formats but has not been run on Windows yet.

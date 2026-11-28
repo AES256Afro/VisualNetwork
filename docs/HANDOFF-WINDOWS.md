@@ -8,7 +8,7 @@ Read `README.md` first, then this file, then the code it points to.
 
 A local network visualizer, learning tool and basic vulnerability scanner. A Python stdlib HTTP server (bound to 127.0.0.1) collects data and serves five HTML views from `static/`. `app.py` shows the same server in a native window through pywebview; `build.py` packages it with PyInstaller.
 
-- Repo: https://github.com/AES256Afro/VisualNetwork (public). Current release: v0.2.0, macOS Apple Silicon only.
+- Repo: https://github.com/AES256Afro/VisualNetwork (public). Current release: v0.3.0 (adds the Field Guide), macOS Apple Silicon only. This branch has `main` merged in up to v0.3.0.
 - Version string: `visualnetwork/__init__.py`.
 - No test suite. Verification is by running the app (see the checklist at the end).
 
@@ -23,16 +23,19 @@ A local network visualizer, learning tool and basic vulnerability scanner. A Pyt
 | `visualnetwork/server.py` | HTTP API, jobs, device memory, snapshot assembly | none |
 | `visualnetwork/paths.py` | file locations; packaged builds use `%APPDATA%\VisualNetwork` | `win32` branch |
 | `visualnetwork/pihole.py` | Pi-hole v5/v6 client | none |
+| `visualnetwork/catalog.py` | Field Guide engine: matches programs by name and executable path, names servers, gives every socket a verdict | `SYSTEM_PATHS["win"]` (system-name impostor check), `SHELL_NAMES`, `TEMP_PATHS` Windows patterns |
+| `visualnetwork/catalog_data.py` | Field Guide text: 257 programs (including Windows system processes and apps) and 86 organisations | Windows entries were written from documentation, never matched against a real Windows process list |
+| `visualnetwork/lookups.py` | code signature, parent processes, command line; RDAP owner lookups | `signature()` Windows branch runs `Get-AuthenticodeSignature` through PowerShell; RDAP falls back to `curl` |
 | `app.py` | pywebview window; redirects output to a log file when packaged | pywebview uses Edge WebView2 + pythonnet on Windows |
 | `build.py`, `VisualNetwork.spec` | PyInstaller build and zip | Windows branch of `build.py` |
 
 ### API (used by all views)
 
-`GET /api/snapshot` (everything), `GET /api/history?since=<unix time>` (events + throughput), `GET /api/learn`, `GET /api/config`. POSTs need header `X-VisualNetwork: 1`: `/api/discover`, `/api/scan` (`{"targets": [ip, ...]}`), `/api/nmap` (`{"ip": ...}`), `/api/ack` (`{"ips": [...]}` or `{}`), `/api/config`. Requests must use a localhost `Host` header (DNS-rebinding guard), so test with `curl -H "Host: 127.0.0.1:8765" http://127.0.0.1:8765/api/snapshot`.
+`GET /api/snapshot` (everything; every connection and listening socket carries `cat`, `org`, `org_via`, `story` and `assess`), `GET /api/history?since=<unix time>` (events + throughput), `GET /api/learn`, `GET /api/config`, `GET /api/catalog`, `GET /api/procinfo?pid=<pid>` (signature, parents, command line). POSTs need header `X-VisualNetwork: 1`: `/api/discover`, `/api/scan` (`{"targets": [ip, ...]}`), `/api/nmap` (`{"ip": ...}`), `/api/ack` (`{"ips": [...]}` or `{}`), `/api/config`, `/api/whois` (`{"ip": ...}`, RDAP), `/api/whois_unknown` (job). Requests must use a localhost `Host` header (DNS-rebinding guard), so test with `curl -H "Host: 127.0.0.1:8765" http://127.0.0.1:8765/api/snapshot`.
 
 ### Views
 
-`static/index.html` (launcher), `constellation.html`, `console.html`, `orbit.html` + `orbit.js`, `pulse.html` + `pulse.js`, `flow.html`. Shared code in `static/common.js` / `common.css`. They should need no Windows changes; check them anyway.
+`static/index.html` (launcher), `constellation.html`, `console.html`, `orbit.html` + `orbit.js`, `pulse.html` + `pulse.js`, `flow.html`, and `guide.html` (Field Guide: Right now / Field guide / Warning signs, Markdown export). Shared code and the detail panels (process, server, port, device) are in `static/common.js` / `common.css`. They should need no Windows changes; check them anyway. `controlBlock()` in common.js already shows a `New-NetFirewallRule` command on Windows; check it fills in the real program path.
 
 ## Setup on Windows
 
@@ -62,7 +65,17 @@ Windows Defender Firewall will ask whether to allow Python to communicate. Allow
 6. **Multicast.** `discover._mcast_socket()` binds to the LAN IP and sets `IP_MULTICAST_IF`. Check that mDNS (`mdns_browse`) and SSDP (`ssdp_discover`) get answers on Windows. Windows runs its own mDNS responder on UDP 5353; the app queries from an ephemeral port, which should not conflict.
 7. **Processes.** `psutil.net_connections()` works without admin on Windows, but names of some system PIDs raise AccessDenied and show as `?`. Run once as Administrator to compare. The UI tells macOS users to use `sudo`; on Windows the equivalent text should say "Run as administrator". Search `static/` and `visualnetwork/` for `sudo` and make the wording platform-aware (`/api/snapshot` includes `host.os`).
 8. **Reverse DNS.** Lookups run on daemon threads with a deadline (see `local._rdns_worker`, `discover.resolve_names`). Confirm a discovery finishes in under ~20 s and the app quits promptly.
-9. **Windows-specific ports.** Add entries to `visualnetwork/knowledge.py` for ports a Windows PC commonly listens on, with a sentence each on what they are: 5040 (CDP service), 5357 (WSDAPI / network discovery), 7680 (Delivery Optimization), 2869 (SSDP event notification), 1900 is already there. Keep the existing tone and risk scale.
+9. **Windows-specific ports.** 5040, 5357, 7680 and 2869 are already in `visualnetwork/knowledge.py`. Add any other port a normal Windows PC listens on that shows as "Unknown" in the Field Guide, with one sentence on what it is. Keep the existing tone and risk scale.
+10. **Field Guide matching on Windows.** Run this in the repo (not elevated, then elevated) and add or fix `catalog_data.py` entries until nothing common is left unmatched:
+
+    ```powershell
+    .venv\Scripts\python -c "from visualnetwork import local, catalog; s=local.sockets(); seen={(c['process'],c.get('exe') or '') for c in s['connections']+s['listening']}; [print('UNMATCHED', n, e) for n,e in sorted(seen) if not catalog.match_process(n,e)]"
+    ```
+
+    Windows process names include `.exe` (`svchost.exe`, `msedge.exe`); check the entries list both forms where needed. Entries for apps should match by executable path (`exe_patterns` with escaped backslashes, for example `r"\\Microsoft\\Edge\\Application\\"`). After changing the catalog, run `python scripts/gen_field_guide.py` to regenerate `docs/FIELD-GUIDE.md`.
+11. **No false impostor flags.** System entries (`"system": True, "platforms": ["win"]`) are flagged as dangerous when the program runs outside `C:\Windows\`. Open the Field Guide's "Right now" tab and confirm that `svchost.exe`, `lsass.exe`, `services.exe`, `System` (PID 4, no path) and Defender are not flagged. Programs that legitimately live elsewhere (WindowsApps packages, `C:\Program Files\Windows Defender\`, `C:\ProgramData\Microsoft\Windows Defender\Platform\`) must either have `system` set to False or get their folder added to `SYSTEM_PATHS["win"]` in `catalog.py`.
+12. **Signatures.** Click a few programs and check "Who made it": Microsoft binaries should read "Signed by Microsoft Windows" or "Microsoft Corporation", Chrome "Google LLC", unsigned tools "Not signed". `Get-AuthenticodeSignature` is slow on first call; if the panel takes more than a few seconds, cache harder or run it in the background. Also check `process_info()` gives parents and command line without admin, and degrades cleanly for protected processes.
+13. **RDAP.** "Look up the owner" in a server panel should return an organisation (it uses Python's TLS first, then `curl.exe`, which ships with Windows 10 and 11). Results are cached in `%APPDATA%\VisualNetwork\rdap.json` when packaged.
 
 ## Packaging
 
@@ -94,11 +107,12 @@ Check each item yourself on Windows and list the results in the PR.
 5. `app.py` opens a window that renders the launcher and every view; closing the window ends the process within a few seconds.
 6. `build.py` produces `dist\VisualNetwork\VisualNetwork.exe` and `dist\VisualNetwork-<version>-windows-x64.zip`. Double-clicking the exe from a fresh unzip opens the window with no console window and no flashing consoles during a discovery; data lands in `%APPDATA%\VisualNetwork`; the log has no tracebacks.
 7. Repeat 2 and 6 as Administrator and note any differences.
+8. Field Guide: the "Right now" tab names every program using the network (the UNMATCHED check above prints nothing common), shows correct signatures, flags nothing as dangerous on a clean PC, and "Export report" downloads a Markdown file.
 
 ## Releasing
 
 After the PR is merged by the owner:
 
-1. Bump `visualnetwork/__init__.py` to `0.2.1` (or `0.3.0` if behaviour changed noticeably), commit on `main`, rebuild with `build.py`.
-2. `gh release create v0.2.1 dist\VisualNetwork-0.2.1-windows-x64.zip --target main --title "VisualNetwork 0.2.1" --notes-file <notes>`. Notes: what changed for Windows, install steps (unzip anywhere, run `VisualNetwork.exe`, SmartScreen "More info" then "Run anyway", allow the firewall prompt on private networks), and known limits.
+1. Bump `visualnetwork/__init__.py` to `0.3.1` (or `0.4.0` if behaviour changed noticeably), commit on `main`, rebuild with `build.py`.
+2. `gh release create v0.3.1 dist\VisualNetwork-0.3.1-windows-x64.zip --target main --title "VisualNetwork 0.3.1" --notes-file <notes>`. Notes: what changed for Windows, install steps (unzip anywhere, run `VisualNetwork.exe`, SmartScreen "More info" then "Run anyway", allow the firewall prompt on private networks), and known limits.
 3. Tell the owner the release is up, so the macOS build can be rebuilt at the same version and attached to the same release from the Mac.

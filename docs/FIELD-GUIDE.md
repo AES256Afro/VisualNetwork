@@ -1334,6 +1334,11 @@ Process names: `SophosScanD`, `SophosWebIntelligence`, `SophosUI`
 Endpoint protection.  
 Network: Updates and cloud lookups.  
 
+**VisualNetwork** (this project · macOS, Windows, Linux)
+Process names: `VisualNetwork`, `VisualNetwork.exe`  
+This app. It reads this computer's connections and listening ports, and sweeps your LAN to find devices.  
+Network: The ping sweep, ARP reads, Bonjour (mDNS, UDP 5353) and UPnP (SSDP, UDP 1900) queries, and any port scans you start come from it. Its own web server listens on 127.0.0.1 only. Outgoing: the IEEE vendor list download, and RDAP owner lookups when you ask for them.  
+
 ### Keyboard/mouse sharing
 
 _Shares one keyboard and mouse across computers on the LAN. Anyone who can reach its port could send keystrokes if it is misconfigured._

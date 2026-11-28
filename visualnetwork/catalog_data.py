@@ -41,6 +41,12 @@ LOLBIN = ("A built-in Windows program that malware abuses to download or run cod
 
 PROCESSES = [
     # ---------------------------------------------------------------- Anthropic
+    P("visualnetwork", "VisualNetwork", "this project", "security",
+      "This app. It reads this computer's connections and listening ports, and sweeps your LAN to find devices.",
+      "The ping sweep, ARP reads, Bonjour (mDNS, UDP 5353) and UPnP (SSDP, UDP 1900) queries, and any port scans you start come "
+      "from it. Its own web server listens on 127.0.0.1 only. Outgoing: the IEEE vendor list download, and RDAP owner lookups "
+      "when you ask for them.",
+      names=["VisualNetwork", "VisualNetwork.exe"], exe_patterns=[r"/VisualNetwork\.app/", r"\\VisualNetwork\\VisualNetwork\.exe$"]),
     P("claude-code", "Claude Code", "Anthropic", "ai",
       "Anthropic's coding agent. The command-line install names its executable after its version number (for example 2.1.330); "
       "the copy bundled with the Claude desktop app lives under Application Support/Claude/claude-code.",

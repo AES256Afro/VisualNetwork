@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Field Guide</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --vn-bg: #f6f7f9; --vn-panel: #ffffff; --vn-fg: #1c2027; --vn-muted: #6a7282; --vn-line: #e2e5ea; --vn-inset: #f0f2f5;
+    --vn-accent: #1f6feb; --vn-high: #d1293d; --vn-medium: #d99a06; --vn-low: #3b6fd8; --vn-ok: #1d9a5b;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --vn-bg: #0f1115; --vn-panel: #171a20; --vn-fg: #e6e9ef; --vn-muted: #8d95a5; --vn-line: #272c35; --vn-inset: #1e222a;
+    --vn-accent: #5b9dff; --vn-high: #ff5d6c; --vn-medium: #f2b440; --vn-low: #7aa2ff; --vn-ok: #3fcf8e; } }
+  body { background: var(--vn-bg); color: var(--vn-fg); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--vn-bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--vn-line); }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 14px 20px 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .bar h1 { font-size: 18px; margin: 0; }
+  .bar h1 span { color: var(--vn-muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .views { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
+  .views a { color: var(--vn-muted); text-decoration: none; font-size: 13px; padding: 4px 9px; border-radius: 6px; }
+  .views a:hover { color: var(--vn-fg); }
+  .views a[aria-current] { color: var(--vn-fg); background: var(--vn-inset); }
+  .tabs { max-width: 1120px; margin: 0 auto; padding: 8px 20px 0; display: flex; gap: 4px; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--vn-muted); padding: 8px 12px; font-size: 14px; }
+  .tabs button.on { color: var(--vn-fg); border-bottom-color: var(--vn-accent); font-weight: 600; }
+  main { max-width: 1120px; margin: 0 auto; padding: 18px 20px 60px; }
+  .lead { color: var(--vn-muted); max-width: 760px; margin: 0 0 16px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .tools input { flex: 1; min-width: 220px; max-width: 420px; border: 1px solid var(--vn-line); background: var(--vn-panel); color: var(--vn-fg); border-radius: 8px; padding: 8px 11px; font: inherit; }
+  .btn { border: 1px solid var(--vn-line); background: var(--vn-panel); color: var(--vn-fg); border-radius: 8px; padding: 7px 12px; font-size: 13px; }
+  .btn:hover { border-color: var(--vn-accent); }
+  .btn.primary { background: var(--vn-accent); border-color: var(--vn-accent); color: #fff; }
+  .job { color: var(--vn-accent); font-size: 12px; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .summary div { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; padding: 10px 14px; min-width: 120px; }
+  .summary b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .summary span { color: var(--vn-muted); font-size: 12px; }
+  h2 { font-size: 15px; margin: 26px 0 10px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .card { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; padding: 12px 14px; cursor: pointer; min-width: 0; }
+  .card:hover { border-color: var(--vn-accent); }
+  .card h3 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .card h3 small { color: var(--vn-muted); font-weight: 400; }
+  .card p { margin: 6px 0 0; }
+  .card .meta { color: var(--vn-muted); font-size: 12px; margin-top: 6px; }
+  .orgs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .orgs span { font-size: 11px; background: var(--vn-inset); border-radius: 4px; padding: 1px 6px; }
+  .flag { border-left: 3px solid var(--vn-line); padding-left: 10px; margin-top: 8px; }
+  .flag.v-caution { border-color: var(--vn-medium); } .flag.v-danger { border-color: var(--vn-high); } .flag.v-info { border-color: var(--vn-low); }
+  table { width: 100%; border-collapse: collapse; background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--vn-line); vertical-align: top; font-size: 13px; }
+  th { color: var(--vn-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--vn-inset); }
+  .cat { margin-top: 22px; }
+  .entry { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .entry h4 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .entry h4 code { font-size: 11px; color: var(--vn-muted); font-weight: 400; }
+  .entry p { margin: 5px 0 0; }
+  .seen { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--vn-accent); border: 1px solid var(--vn-accent); border-radius: 4px; padding: 0 5px; }
+  .fly { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--vn-panel); border-left: 1px solid var(--vn-line); box-shadow: -10px 0 30px rgb(0 0 0 / .15); padding: 18px; overflow: auto; transform: translateX(100%); transition: transform .2s; z-index: 5; }
+  .fly.open { transform: none; }
+  .fly .x { float: right; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); border-radius: 6px; width: 28px; height: 28px; }
+  .empty { color: var(--vn-muted); padding: 10px 0; }
+  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } .views { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>Field Guide<span id="sub"></span></h1><nav class="views" id="views"></nav></div>
+  <div class="tabs" id="tabs">
+    <button data-t="now" class="on">Right now</button><button data-t="ref">Field guide</button><button data-t="signs">Warning signs</button>
+  </div>
+</header>
+<main id="main"></main>
+<div class="fly" id="fly"><button class="x" id="flyX" aria-label="Close">×</button><div id="flyBody"></div></div>
+
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id), E = VN.esc;
+let tab = location.hash.slice(1) || "now", q = "", flyRef = null;
+const rank = l => VN.LEVELS.indexOf(l || "ok");
+$("views").innerHTML = VN.viewLinks("guide.html");
+$("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; location.hash = tab; render(); });
+
+function fly(ref) {
+  flyRef = ref;
+  if (!ref) return $("fly").classList.remove("open");
+  const s = VN.snap, body = $("flyBody"), keep = $("fly").scrollTop;
+  let html = "";
+  if (ref.t === "process") { const p = VN.processes(s).find(x => x.name === ref.id); html = p ? VN.processDetail(p, s) : `<p>${E(ref.id)} has no open connections right now.</p>`; }
+  if (ref.t === "remote") { const r = s.remotes.find(x => x.ip === ref.id); html = r ? VN.remoteDetail(r, s) : `<p>No current connection to ${E(ref.id)}.</p>`; }
+  if (ref.t === "device") html = VN.deviceDetail(s.byIp[ref.id], s);
+  if (ref.t === "port") html = VN.portDetail(+ref.id, s);
+  body.innerHTML = html; VN.bindActions(body);
+  $("fly").classList.add("open"); $("fly").scrollTop = keep;
+}
+$("flyX").onclick = () => fly(null);
+addEventListener("keydown", e => e.key === "Escape" && fly(null));
+document.addEventListener("vn-open", e => { fly({ t: e.detail.t, id: e.detail.id }); e.preventDefault(); });
+
+// ---------- right now ----------
+function now(s) {
+  const procs = VN.processes(s).filter(p => p.connections.some(c => c.scope !== "loopback") || p.listening.length)
+    .sort((a, b) => rank(b.level) - rank(a.level) || b.connections.length - a.connections.length);
+  const counts = { danger: 0, caution: 0, info: 0, ok: 0 };
+  procs.forEach(p => counts[p.level]++);
+  const flagged = procs.filter(p => p.level === "danger" || p.level === "caution");
+  const card = p => {
+    const e = p.entry, a = VN.mergeAssess([...p.connections, ...p.listening].map(x => x.assess));
+    const orgs = {};
+    p.connections.filter(c => c.scope !== "loopback").forEach(c => orgs[c.org] = (orgs[c.org] || 0) + 1);
+    const exposed = p.listening.filter(l => l.exposed).map(l => l.port);
+    return `<div class="card" data-proc="${E(p.name)}"><h3><span>${E(e?.title || p.name)} ${e && e.title !== p.name ? `<small>${E(p.name)}</small>` : ""}</span>${VN.verdictBadge(p.level)}</h3>
+      <p>${E(e?.what || "Not in the field guide. Open it to see who signed it and where it runs from.")}</p>
+      ${Object.keys(orgs).length ? `<div class="orgs">${Object.entries(orgs).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([o, n]) => `<span>${E(o)} ×${n}</span>`).join("")}</div>` : ""}
+      ${exposed.length ? `<div class="meta">Accepts connections from other devices on port${exposed.length > 1 ? "s" : ""} ${[...new Set(exposed)].join(", ")}</div>` : ""}
+      ${p.level !== "ok" ? a.reasons.filter(r => r.level !== "ok").slice(0, 2).map(r => `<div class="flag v-${r.level}">${E(r.text)}</div>`).join("") : ""}</div>`;
+  };
+  const servers = s.remotes.filter(r => r.scope === "public").sort((a, b) => rank(b.level) - rank(a.level) || b.count - a.count);
+  const unknownServers = servers.filter(r => r.org === "Unknown" || r.org_via === "reverse DNS name").length;
+  const devs = s.devices.filter(d => (d.open_ports || []).length);
+  const job = s.jobs.whois?.state === "running" ? s.jobs.whois.msg : "";
+  return `<p class="lead">Everything on this computer that is using the network right now, and what is listening on your other devices, explained in plain words. Click anything for the full breakdown: what it is, who signed it, where it connects, whether that is normal, and how to stop it.</p>
+    <div class="tools"><button class="btn primary" id="bWho" ${job ? "disabled" : ""}>Identify unknown servers</button><button class="btn" id="bExport">Export report (Markdown)</button><span class="job">${E(job)}</span></div>
+    <div class="summary"><div><b>${procs.length}</b><span>apps using the network</span></div><div><b>${servers.length}</b><span>internet servers</span></div>
+      <div><b style="color:var(--vn-high)">${counts.danger}</b><span>look dangerous</span></div><div><b style="color:var(--vn-medium)">${counts.caution}</b><span>check you set them up</span></div>
+      <div><b>${counts.info}</b><span>worth a look</span></div><div><b>${unknownServers}</b><span>servers not fully identified</span></div></div>
+    ${flagged.length ? `<h2>Check these first</h2><div class="cards">${flagged.map(card).join("")}</div>` : `<h2>Check these first</h2><p class="empty">Nothing flagged as dangerous or needing confirmation.</p>`}
+    <h2>Every app using the network</h2><div class="cards">${procs.filter(p => !flagged.includes(p)).map(card).join("")}</div>
+    <h2>Internet servers</h2>
+    <table><thead><tr><th>Server</th><th>Run by</th><th>Apps</th><th>Ports</th><th>Verdict</th></tr></thead><tbody>
+    ${servers.map(r => `<tr class="click" data-ip="${E(r.ip)}"><td>${E(VN.remoteLabel(r))}<div class="vn-muted" style="font-size:11px">${E(r.ip)}</div></td><td>${E(r.org)}<div class="vn-muted" style="font-size:11px">${E(r.org_via)}</div></td><td>${r.processes.map(n => E(s.proc_catalog?.[n]?.title || n)).join(", ")}</td><td>${r.ports.join(", ")}</td><td>${VN.verdictBadge(r.level)}</td></tr>`).join("")}
+    </tbody></table>
+    <h2>Devices with open ports</h2>
+    ${devs.length ? `<div class="cards">${devs.map(d => `<div class="card" data-dev="${E(d.ip)}"><h3><span>${E(d.display_name)} <small>${E(d.ip)}</small></span>${VN.verdictBadge(d.findings.some(f => f.severity === "high") ? "danger" : d.findings.some(f => f.severity === "medium") ? "caution" : "ok")}</h3>
+      <p>${E(d.kind_label)}${d.vendor ? ", " + E(d.vendor) : ""}</p>${d.open_ports.map(p => `<div class="meta"><b>${p.port}</b> ${E(p.info?.name || "")}: ${E(p.info?.about || "")}</div>`).join("")}</div>`).join("")}</div>`
+      : `<p class="empty">No devices scanned yet. Run "Scan ports" in any view to see what your other devices expose.</p>`}`;
+}
+
+function bindNow() {
+  $("main").querySelectorAll("[data-proc]").forEach(el => el.onclick = () => fly({ t: "process", id: el.dataset.proc }));
+  $("main").querySelectorAll("[data-ip]").forEach(el => el.onclick = () => fly({ t: "remote", id: el.dataset.ip }));
+  $("main").querySelectorAll("[data-dev]").forEach(el => el.onclick = () => fly({ t: "device", id: el.dataset.dev }));
+  $("bWho") && ($("bWho").onclick = async () => { $("bWho").disabled = true; await VN.api("/api/whois_unknown", {}); VN.refresh(); });
+  $("bExport") && ($("bExport").onclick = exportReport);
+}
+
+// ---------- reference ----------
+function ref(s) {
+  const C = VN.catalog, L = VN.learn, hit = (...xs) => !q || xs.join(" ").toLowerCase().includes(q);
+  const running = new Set(Object.values(s.proc_catalog || {}).map(e => e.id));
+  const orgsSeen = new Set(s.remotes.map(r => r.org));
+  const byCat = {};
+  C.processes.filter(e => hit(e.title, e.vendor, e.what, e.network, (e.names || []).join(" "), e.category_label)).forEach(e => (byCat[e.category] ??= []).push(e));
+  const cats = Object.keys(C.categories).filter(k => byCat[k]);
+  const orgs = C.orgs.filter(o => hit(o.name, o.about, o.kind));
+  const ports = Object.entries(L.ports).filter(([p, v]) => hit(p, v.name, v.about, v.risk_note)).sort((a, b) => b[1].risk - a[1].risk || a[0] - b[0]);
+  return `<p class="lead">Reference for programs, the companies behind the servers they reach, and network ports. Entries marked <span class="seen">seen</span> are on this computer or network right now.</p>
+    <div class="tools"><input id="q" placeholder="Search: Tailscale, port 445, Akamai, remote access…" value="${E(q)}"></div>
+    <h2>Programs (${C.processes.length})</h2>
+    ${cats.map(k => `<div class="cat"><h3 style="font-size:13px;margin:0 0 4px">${E(C.categories[k].label)}</h3><p class="vn-muted" style="margin:0 0 6px">${E(C.categories[k].control)}</p>
+      ${byCat[k].map(e => `<div class="entry"><h4>${E(e.title)} ${e.vendor ? `<span class="vn-muted" style="font-weight:400">${E(e.vendor)}</span>` : ""} ${running.has(e.id) ? `<span class="seen">seen</span>` : ""} ${e.risk >= 2 ? VN.verdictBadge(e.risk >= 3 ? "danger" : "caution") : ""} <code>${E((e.names || []).slice(0, 4).join(", "))}</code></h4>
+        <p>${E(e.what)}</p>${e.network ? `<p class="vn-muted">${E(e.network)}</p>` : ""}${e.watch ? `<p class="v-caution">Red flag: ${E(e.watch)}</p>` : ""}</div>`).join("")}</div>`).join("") || `<p class="empty">No programs match.</p>`}
+    <h2>Organisations (${C.orgs.length})</h2>
+    ${orgs.map(o => `<div class="entry"><h4>${E(o.name)} <span class="vn-tag">${E(o.kind)}</span> ${orgsSeen.has(o.name) ? `<span class="seen">seen</span>` : ""}</h4><p>${E(o.about)}</p>${o.nets?.length ? `<p class="vn-muted">Address ranges: ${o.nets.map(E).join(", ")}</p>` : ""}</div>`).join("") || `<p class="empty">No organisations match.</p>`}
+    <h2>Ports (${Object.keys(L.ports).length})</h2>
+    <table><thead><tr><th>Port</th><th>Service</th><th>What it is</th><th>Why it matters</th></tr></thead><tbody>
+    ${ports.map(([p, v]) => `<tr class="click" data-port="${p}"><td><b>${p}</b></td><td>${E(v.name)}</td><td>${E(v.about)}</td><td class="${v.risk >= 3 ? "v-danger" : v.risk === 2 ? "v-caution" : ""}">${E(v.risk_note)}</td></tr>`).join("")}
+    </tbody></table>`;
+}
+function bindRef() {
+  const i = $("q");
+  if (i) i.oninput = () => { q = i.value.trim().toLowerCase(); render(); const n = $("q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  $("main").querySelectorAll("[data-port]").forEach(el => el.onclick = () => fly({ t: "port", id: el.dataset.port }));
+}
+
+// ---------- warning signs ----------
+function signs() {
+  const C = VN.catalog;
+  const items = [
+    ["danger", "A system name in the wrong place", "A program called svchost.exe, lsass.exe, kernel_task or mDNSResponder that runs from anywhere other than the system folders. Malware borrows these names so it blends in."],
+    ["caution", "Runs from Downloads, a temp folder or the Trash", "Installers unpack there briefly, but a program that keeps running from those folders and talks to the internet is unusual."],
+    ["caution", "Not code-signed, or signed by someone unexpected", "Commercial software for macOS and Windows is signed by its maker. Unsigned is normal for tools you built or installed with Homebrew or pip, not for an app you downloaded."],
+    ["caution", "Remote-access software you did not install", "TeamViewer, AnyDesk, ScreenConnect, NoMachine, Chrome Remote Desktop, VNC. Tech-support scammers install these. If you did not set it up: quit it, uninstall it, and change your passwords from another device."],
+    ["caution", "A tunnel exposing this computer", "cloudflared, ngrok and similar tools publish a local service on the internet. Fine for development; make sure you know what is published and that it has a password."],
+    ["caution", "A command shell talking to the internet", "bash, PowerShell, cmd, osascript, mshta, rundll32 or certutil holding a connection to an internet server is how reverse shells and download-and-run attacks look."],
+    ["danger", "Connections to known bad ports", "Ports such as 4444, 31337, mining-pool ports (3333, 14444) or IRC (6667) on the internet side are rare for normal software."],
+    ["danger", "Windows file sharing, RDP, VNC or Telnet to or from the internet", "These belong on your LAN or inside a VPN. Exposed to the internet they are the most attacked services there are."],
+    ["caution", "Databases and dev servers listening on all interfaces", "Redis, MongoDB, Elasticsearch, Docker's API or a Node debugger reachable from your network can be taken over by anyone on it."],
+    ["info", "A server nobody can identify, on an odd port", "No reverse DNS name, not in a known range and not on a common port. Use Identify unknown servers, or open the IP in a lookup site."],
+    ["info", "Lots of new connections from an app that is usually quiet", "Pulse and the Activity log show bursts. A sync client after you add files is normal; a calculator is not."],
+    ["caution", "Devices with Telnet, default admin pages or open camera streams", "Port scans of your LAN flag these. Change default passwords, update firmware, or put the device on a guest network."],
+  ];
+  return `<p class="lead">How VisualNetwork decides that something deserves a look. None of these prove that something is malicious; each is a reason to check who installed it and why.</p>
+    ${items.map(([l, t, d]) => `<div class="entry"><h4>${VN.verdictBadge(l)} ${E(t)}</h4><p>${E(d)}</p></div>`).join("")}
+    <h2>Remote ports that stand out</h2>
+    <table><thead><tr><th>Port</th><th>Verdict</th><th>Why</th></tr></thead><tbody>
+    ${Object.entries(C.suspicious_ports).sort((a, b) => a[0] - b[0]).map(([p, v]) => `<tr><td><b>${p}</b></td><td>${VN.verdictBadge(v.level)}</td><td>${E(v.text)}</td></tr>`).join("")}
+    </tbody></table>
+    <h2>Verdict levels</h2>
+    ${VN.LEVELS.map(l => `<div class="entry"><h4>${VN.verdictBadge(l)}</h4><p>${E({ ok: "Expected: a known program talking to the kind of service it normally uses.", info: "Unusual or not identified. Usually fine, but worth a glance.", caution: "Could be legitimate. Confirm you installed or set it up.", danger: "Matches a pattern commonly used by malware or attackers. Investigate now." }[l])}</p></div>`).join("")}`;
+}
+
+// ---------- markdown export ----------
+function exportReport() {
+  const s = VN.snap, lines = [];
+  const md = t => String(t ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+  lines.push(`# Network report: ${s.host.hostname}`, "", `Generated ${new Date().toLocaleString()} by VisualNetwork. Network ${s.host.primary?.cidr || "?"}, gateway ${s.host.gateway || "?"}.`, "");
+  const procs = VN.processes(s).filter(p => p.connections.some(c => c.scope !== "loopback") || p.listening.length).sort((a, b) => rank(b.level) - rank(a.level));
+  lines.push("## Apps using the network", "");
+  procs.forEach(p => {
+    const e = p.entry, a = VN.mergeAssess([...p.connections, ...p.listening].map(x => x.assess));
+    lines.push(`### ${e?.title || p.name}${e && e.title !== p.name ? ` (\`${p.name}\`)` : ""}`, "");
+    lines.push(`- Verdict: **${VN.LEVEL_LABEL[a.level]}**${a.level !== "ok" ? ": " + a.reasons.filter(r => r.level !== "ok").map(r => r.text).join(" ") : ""}`);
+    if (e) lines.push(`- What it is: ${e.what}`, ...(e.network ? [`- Network use: ${e.network}`] : []));
+    if (p.exe) lines.push(`- Program: \`${p.exe}\``);
+    const orgs = {};
+    p.connections.filter(c => c.scope !== "loopback").forEach(c => (orgs[c.org] ??= []).push(c));
+    Object.entries(orgs).forEach(([o, cs]) => lines.push(`- Connects to **${o}**: ${cs.length} connection${cs.length > 1 ? "s" : ""} (${[...new Set(cs.map(c => (c.rhost || c.rip) + ":" + c.rport))].slice(0, 5).join(", ")})`));
+    p.listening.forEach(l => lines.push(`- Listens on ${l.proto.toUpperCase()} ${l.ip}:${l.port} (${l.info?.name || "?"}), ${l.exposed ? "reachable from other devices" : "this computer only"}`));
+    lines.push("");
+  });
+  lines.push("## Internet servers", "", "| Server | IP | Run by | Identified by | Apps | Ports | Verdict |", "|---|---|---|---|---|---|---|");
+  s.remotes.filter(r => r.scope === "public").forEach(r => lines.push(`| ${md(VN.remoteLabel(r))} | ${r.ip} | ${md(r.org)} | ${md(r.org_via)} | ${md(r.processes.join(", "))} | ${r.ports.join(", ")} | ${VN.LEVEL_LABEL[r.level]} |`));
+  lines.push("", "## Devices on the network", "", "| Device | IP | MAC | Vendor | Type | Open ports | Findings |", "|---|---|---|---|---|---|---|");
+  s.devices.forEach(d => lines.push(`| ${md(d.display_name)} | ${d.ip} | ${d.mac || ""} | ${md(d.vendor)} | ${md(d.kind_label)} | ${(d.open_ports || []).map(p => `${p.port} ${p.info?.name || ""}`).join(", ") || (d.scanned ? "none" : "not scanned")} | ${md(d.findings.map(f => f.title).join("; "))} |`));
+  lines.push("", "## Findings", "");
+  s.findings.forEach(f => lines.push(`- **${f.severity}**: ${f.title}. ${f.detail}`));
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `network-report-${new Date().toISOString().slice(0, 10)}.md` });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function render() {
+  const s = VN.snap;
+  if (!s || !VN.catalog) return;
+  $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("sub").textContent = `${s.host.hostname}${s.config.demo ? " · demo data" : ""}`;
+  const keep = scrollY;
+  if (tab === "now") { $("main").innerHTML = now(s); bindNow(); }
+  if (tab === "ref") { if (!$("q") || document.activeElement !== $("q")) { $("main").innerHTML = ref(s); bindRef(); } }
+  if (tab === "signs") { if (!$("main").dataset.signs) { $("main").innerHTML = signs(); } }
+  $("main").dataset.signs = tab === "signs" ? "1" : "";
+  scrollTo(0, keep);
+  if (flyRef && $("fly").classList.contains("open") && !document.activeElement?.closest(".fly")) fly(flyRef);
+}
+addEventListener("hashchange", () => { tab = location.hash.slice(1) || "now"; render(); });
+VN.start(() => render());
+</script>
+</body>
+</html>

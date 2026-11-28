@@ -430,6 +430,8 @@ $("bScan").onclick = () => VN.scan();
 $("bFit").onclick = () => { userMoved = false; fitted = 0; };
 $("bPi").onclick = () => { selected = null; $("detail").innerHTML = VN.piholeDetail(VN.snap); VN.bindActions($("detail")); $("panel").classList.add("open"); };
 $("views").innerHTML = VN.viewLinks("constellation.html");
+// "Which apps talk to this server" rows in a detail panel jump to that app's node.
+document.addEventListener("vn-open", e => { if (e.detail.t === "process" && focusNode("p:" + e.detail.id)) e.preventDefault(); });
 
 // ---------- fly to a node ----------
 function visibleCenter() {

@@ -11,6 +11,9 @@ Five views share one backend and the same live data; each links to the others:
 | `orbit.html` | Radial rings (computer, apps, LAN, internet) with plain-English notes, a guided tour and a quiz | Learning |
 | `pulse.html` | Live timeline: bandwidth, connection lifetimes per app, device and scan events, DNS | Watching |
 | `flow.html` | Sankey: apps to ports to organisations, devices to DNS domains, devices to exposed services | Seeing where traffic goes |
+| `guide.html` | Field Guide: every app, server and open port explained, a searchable reference, the warning signs, and a Markdown report export | Knowing what everything is |
+
+Every detail panel in every view answers the same questions: what is this program or server, who signed it and what started it, where does it connect and who runs those servers, does it look normal (with the reasons), and how to stop or allow it. The reference text is in `visualnetwork/catalog_data.py` and `visualnetwork/knowledge.py`; [docs/FIELD-GUIDE.md](docs/FIELD-GUIDE.md) is generated from it (`python3 scripts/gen_field_guide.py`).
 
 ## Run
 
@@ -61,6 +64,7 @@ On first launch macOS asks for **Local Network** access. Allow it: without it ma
 - **Remote hosts**: reverse DNS, grouped into organisations by name and well-known IP ranges.
 - **Pi-hole**: v6 REST API (password or app password) or v5 `api.php` (API token). Per-device query counts and the domains each device looked up, blocked ones marked. Settings live in `config.json` (mode 600, gitignored).
 - **Vulnerability checks**: TCP connect scan of 45 common ports on private addresses only, banner grabbing, HTTP `HEAD` for server headers and Basic auth over plain HTTP, rules for Telnet, exposed databases, RDP, ADB, RTSP cameras, UPnP on the router, old OpenSSH, embedded web servers. If `nmap` is installed, a per-device deep scan runs `nmap -sV --script vulners` for CVE lookups.
+- **Identification**: each program is matched against the field guide by name and executable path, its code signature is read on demand (`codesign` on macOS, `Get-AuthenticodeSignature` on Windows), and its parent processes are shown. Servers are named from reverse DNS and known address ranges; **Look up the owner** asks the regional internet registry over RDAP (rdap.org) and sends only that IP address, as does **Identify unknown servers** for all unidentified ones. Results are cached in `data/rdap.json`. Links to ipinfo, bgp.he.net, AbuseIPDB, VirusTotal and Shodan open those sites with the IP only when clicked.
 - **History**: a background sampler records connections and listening ports opening and closing, devices joining, leaving and changing IP, scans, and throughput every 3 seconds for the last hour (`/api/history?since=`).
 
 ## Security of the app itself
@@ -84,10 +88,14 @@ visualnetwork/discover.py  ping sweep, ARP, mDNS, SSDP, OUI, device classificati
 visualnetwork/scan.py      port scan, banners, findings, nmap
 visualnetwork/pihole.py    Pi-hole v5/v6 client
 visualnetwork/knowledge.py port reference and glossary used by the UI
+visualnetwork/catalog.py   field guide engine: program and organisation matching, verdicts
+visualnetwork/catalog_data.py  field guide text: programs and organisations
+visualnetwork/lookups.py   code signatures, parent processes, RDAP owner lookups
+scripts/gen_field_guide.py writes docs/FIELD-GUIDE.md
 visualnetwork/history.py   background sampler, event log, throughput series
 visualnetwork/demo.py      sample network for --demo
 static/common.js|css       shared data layer, detail panels, icons
-static/*.html              launcher (index.html) and the five views
+static/*.html              launcher (index.html), the five views and the Field Guide
 ```
 
 ## Open

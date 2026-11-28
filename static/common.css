@@ -63,3 +63,33 @@ button:disabled { cursor: default; opacity: .55; }
 .vn-bar.blocked i { background: color-mix(in srgb, var(--vn-high) 20%, transparent); }
 .vn-bar span, .vn-bar b { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vn-bar b { font-weight: 600; flex: none; }
+
+/* field guide */
+.vn-verdict { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; white-space: nowrap; vertical-align: middle; }
+.vn-verdict.v-ok { background: color-mix(in srgb, var(--vn-ok, #2fbf71) 18%, transparent); color: var(--vn-ok, #2fbf71); }
+.vn-verdict.v-info { background: color-mix(in srgb, var(--vn-low) 18%, transparent); color: var(--vn-low); }
+.vn-verdict.v-caution { background: var(--vn-medium); color: #1a1200; }
+.vn-verdict.v-danger { background: var(--vn-high); color: #fff; }
+.vn-verdict-box { border: 1px solid var(--vn-line); border-left-width: 3px; border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+.vn-verdict-box.v-ok { border-left-color: var(--vn-ok, #2fbf71); }
+.vn-verdict-box.v-info { border-left-color: var(--vn-low); }
+.vn-verdict-box.v-caution { border-left-color: var(--vn-medium); }
+.vn-verdict-box.v-danger { border-left-color: var(--vn-high); }
+.vn-verdict-box ul { margin: 6px 0 0; padding-left: 18px; }
+.vn-verdict-box li { margin: 2px 0; }
+.vn-verdict-box:not(:has(.vn-verdict)) ul { margin-top: 0; }
+p.v-caution, li.v-caution { color: var(--vn-medium); }
+p.v-danger, li.v-danger { color: var(--vn-high); }
+.vn-org { border: 1px solid var(--vn-line); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.vn-org summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vn-org[open] summary { margin-bottom: 6px; }
+.vn-conn { display: flex; flex-direction: column; gap: 1px; padding: 5px 0; border-top: 1px dashed var(--vn-line); }
+.vn-conn small { color: var(--vn-muted); font-size: 11px; }
+.vn-conn[data-proc] { cursor: pointer; }
+.vn-conn[data-proc]:hover span { color: var(--vn-accent); }
+.vn-portx { padding: 6px 0; border-top: 1px dashed var(--vn-line); }
+.vn-portx:first-child { border-top: 0; }
+.vn-portx p { margin: 4px 0 0; }
+.vn-portx .vn-chip { margin-right: 4px; }
+.vn-detail a { color: var(--vn-accent); }
+.vn-whois { margin-top: 6px; }

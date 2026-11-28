@@ -25,9 +25,10 @@ const VN = (() => {
     timer = setTimeout(refresh, busy ? 1000 : 4000);
   }
 
+  let catalog = null;
   async function start(fn) {
     listeners.push(fn);
-    learn = await api("/api/learn");
+    [learn, catalog] = await Promise.all([api("/api/learn"), api("/api/catalog")]);
     refresh();
   }
 
@@ -70,6 +71,10 @@ const VN = (() => {
     ["20.", "Microsoft"], ["52.", "Amazon AWS"], ["54.", "Amazon AWS"], ["3.", "Amazon AWS"], ["35.", "Google Cloud"], ["34.", "Google Cloud"]];
 
   function orgOf(r) {
+    if (r?.org) return r.org;
+    const known = snap?.remotes?.find(x => x.ip === (r?.ip || r?.rip));
+    if (known?.org) return known.org;
+    r = { ip: r?.ip || r?.rip || "", host: r?.host || r?.rhost || "", scope: r?.scope };
     for (const [re, name] of ORG_SUFFIX) if (r.host && re.test(r.host)) return name;
     if (r.scope === "private") return "Local network";
     if (r.scope === "cgnat") return "Tailscale / CGNAT";
@@ -116,7 +121,11 @@ const VN = (() => {
     const get = (name, pid) => map[name] ??= { name, pids: new Set(), listening: [], connections: [], remotes: new Set(), exe: "" };
     s.listening.forEach(l => { const p = get(l.process, l.pid); p.pids.add(l.pid); p.listening.push(l); p.exe ||= l.exe; });
     s.connections.forEach(c => { const p = get(c.process, c.pid); p.pids.add(c.pid); p.connections.push(c); if (c.scope !== "loopback") p.remotes.add(c.rip); p.exe ||= c.exe; });
-    return Object.values(map).map(p => ({ ...p, pids: [...p.pids], remotes: [...p.remotes] }));
+    const rank = l => LEVELS.indexOf(l || "ok");
+    return Object.values(map).map(p => {
+      const level = [...p.connections, ...p.listening].reduce((w, x) => rank(x.assess?.level) > rank(w) ? x.assess.level : w, "ok");
+      return { ...p, pids: [...p.pids], remotes: [...p.remotes], entry: s.proc_catalog?.[p.name] || null, level };
+    });
   }
 
   function stats(s) {
@@ -174,6 +183,66 @@ const VN = (() => {
     return list.map(f => `<div class="vn-finding sev-${f.severity}"><span class="vn-sev">${SEV[f.severity]}</span><div><b>${esc(f.title)}</b><p>${esc(f.detail)}</p></div></div>`).join("");
   }
 
+
+  // ---------- field guide: verdicts, identity, how to stop ----------
+  const LEVELS = ["ok", "info", "caution", "danger"];
+  const LEVEL_LABEL = { ok: "Looks normal", info: "Worth a look", caution: "Check you set this up", danger: "Looks dangerous" };
+  const verdictBadge = level => `<span class="vn-verdict v-${level || "ok"}">${LEVEL_LABEL[level || "ok"]}</span>`;
+  function verdictBlock(assess) {
+    if (!assess) return "";
+    return `<div class="vn-verdict-box v-${assess.level}">${verdictBadge(assess.level)}<ul>${assess.reasons.map(r => `<li class="v-${r.level}">${esc(r.text)}</li>`).join("")}</ul></div>`;
+  }
+  function mergeAssess(list) {
+    const reasons = new Map();
+    let level = "ok";
+    list.filter(Boolean).forEach(a => { if (LEVELS.indexOf(a.level) > LEVELS.indexOf(level)) level = a.level; a.reasons.forEach(r => reasons.set(r.text, r)); });
+    const rs = [...reasons.values()].sort((x, y) => LEVELS.indexOf(y.level) - LEVELS.indexOf(x.level));
+    return { level, reasons: level === "ok" ? rs.slice(0, 1) : rs.filter(r => r.level !== "ok") };
+  }
+  const platform = s => /windows/i.test(s.host.os) ? "win" : /darwin/i.test(s.host.os) ? "mac" : "linux";
+
+  function whatIsBlock(e, rawName) {
+    if (!e) return `<section><h3>What is this?</h3><p>${esc(rawName)} is not in the field guide yet. Check who signed it and where it runs from (below); a well-known vendor signature and a normal install folder usually settle it. Searching the exact program path also helps.</p></section>`;
+    return `<section><h3>What is this?</h3>
+      <p><b>${esc(e.title)}</b>${e.vendor ? ` by ${esc(e.vendor)}` : ""} <span class="vn-tag">${esc(e.category_label)}</span></p>
+      <p>${esc(e.what)}</p>
+      ${e.network ? `<p><b>Why it uses the network:</b> ${esc(e.network)}</p>` : ""}
+      ${e.expect?.length ? `<p class="vn-muted">Normally talks to: ${e.expect.map(esc).join(", ")}</p>` : ""}
+      ${e.watch ? `<div class="vn-learn">${icon("shield", 14)}<span><b>Red flag:</b> ${esc(e.watch)}</span></div>` : ""}
+    </section>`;
+  }
+
+  function controlBlock(s, e, exe, host) {
+    const pf = platform(s), name = e?.title || "this program";
+    const generic = {
+      mac: `<p>macOS's built-in firewall only filters <i>incoming</i> connections (System Settings > Network > Firewall > Options). To block or allow an app's <i>outgoing</i> traffic, use an app firewall such as LuLu (free, objective-see.org) or Little Snitch. To stop it starting with your Mac: System Settings > General > Login Items & Extensions.</p>`,
+      win: `<p>Block its outgoing traffic with a Windows Defender Firewall rule (PowerShell as administrator):</p><code class="vn-code">New-NetFirewallRule -DisplayName "Block ${esc(name)}" -Direction Outbound -Action Block -Program "${esc(exe || "C:\\path\\to\\program.exe")}"</code><p class="vn-muted">Undo with <code>Remove-NetFirewallRule -DisplayName "Block ${esc(name)}"</code>. Startup apps: Settings > Apps > Startup.</p>`,
+      linux: `<p>Per-app outgoing rules need an app firewall such as OpenSnitch; ufw and nftables filter by address and port.</p>`,
+    }[pf];
+    const pihole = host ? `<p>To block <b>${esc(host.replace(/\.$/, ""))}</b> for every device on your network, add the domain to Pi-hole's deny list (Pi-hole > Domains). Reverse-DNS names of cloud and CDN servers are often generic; block the domain the app looks up, which Pi-hole's query log shows.</p>` : "";
+    return `<section><h3>How to stop or allow it</h3>${e?.control ? `<p>${esc(e.control)}</p>` : ""}${generic}${pihole}</section>`;
+  }
+
+  // Filled in after render by bindActions (needs a round trip to the server).
+  const identityBlock = pid => pid ? `<section><h3>Who made it</h3><div data-procinfo="${pid}"><p class="vn-muted">Checking signature and parent process…</p></div></section>` : "";
+  function renderProcInfo(i) {
+    if (i.error) return `<p class="vn-muted">${esc(i.error)}</p>`;
+    const sig = i.signature || {};
+    const lvl = !sig.known ? "info" : !sig.signed ? "caution" : sig.adhoc ? "info" : "ok";
+    return `<div class="vn-verdict-box v-${lvl}"><ul><li class="v-${lvl}">${esc(sig.summary || "Signature not checked on this platform.")}</li></ul></div>
+      ${i.exe ? `<div class="vn-kv"><span>Program file</span></div><code class="vn-code">${esc(i.exe)}</code>` : ""}
+      ${i.cmdline && i.cmdline !== i.exe ? `<div class="vn-kv"><span>Command line</span></div><code class="vn-code">${esc(i.cmdline)}</code>` : ""}
+      <div class="vn-kv"><span>Started</span><b>${i.started ? new Date(i.started * 1000).toLocaleString() : "?"}</b></div>
+      <div class="vn-kv"><span>Runs as</span><b>${esc(i.user || "?")}</b></div>
+      ${i.parents?.length ? `<div class="vn-kv"><span>Started by</span><b>${i.parents.map(p => `${esc(p.name)} (${p.pid})`).join(" ← ")}</b></div>` : ""}`;
+  }
+
+  function externalLookups(ip) {
+    const links = [["ipinfo.io", `https://ipinfo.io/${ip}`], ["bgp.he.net", `https://bgp.he.net/ip/${ip}`], ["AbuseIPDB", `https://www.abuseipdb.com/check/${ip}`],
+      ["VirusTotal", `https://www.virustotal.com/gui/ip-address/${ip}`], ["Shodan", `https://www.shodan.io/host/${ip}`]];
+    return `<p class="vn-muted">Open in a lookup site (sends this IP address to that site): ${links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`).join(" · ")}</p>`;
+  }
+
   function deviceDetail(d, s) {
     const rows = [
       ["Status", d.online === false ? `offline, last seen ${ago(d.last_seen)}` : d.is_new ? "online · new since your baseline" : "online"],
@@ -187,8 +256,14 @@ const VN = (() => {
     ].filter(r => r[1]);
     const svc = (d.services || []).map(x => `<span class="vn-tag">${esc(x)}</span>`).join("");
     const ports = (d.open_ports || []).map(p => portChip(p)).join("");
-    const portDetail = (d.open_ports || []).filter(p => p.banner || p.http?.server).map(p =>
-      `<div class="vn-kv"><span>${p.port}</span><code>${esc(p.banner || p.http.server)}</code></div>`).join("");
+    // Each open port explained in place, so nobody has to look up what "554" means on a camera.
+    const portDetail = (d.open_ports || []).map(p => {
+      const i = p.info || learn?.ports?.[p.port] || {};
+      const lvl = (i.risk || 0) >= 3 ? "danger" : i.risk === 2 ? "caution" : i.risk === 1 ? "info" : "ok";
+      const seen = p.banner || p.http?.server;
+      return `<div class="vn-portx"><div>${portChip(p)} ${verdictBadge(lvl)}</div><p>${esc(i.about || "No well-known service uses this port; it is specific to this device's software.")}</p>
+        ${i.risk_note ? `<p class="v-${lvl}">${esc(i.risk_note)}</p>` : ""}${seen ? `<p class="vn-muted">Answered: <code>${esc(seen)}</code></p>` : ""}</div>`;
+    }).join("");
     const dns = (d.pihole_domains || []).map(([dom, n, blocked]) => `<div class="vn-dns ${blocked ? "blocked" : ""}"><span>${esc(dom)}</span><b>${n}</b></div>`).join("");
     const nm = s.nmap?.[d.ip];
     return `<div class="vn-detail">
@@ -201,7 +276,7 @@ const VN = (() => {
       <section><h3>Identity</h3>${rows.map(([k, v]) => `<div class="vn-kv"><span>${k}</span><b>${esc(v)}</b></div>`).join("")}
       ${d.mac_random ? learnBlock("RANDOM_MAC") : learnBlock("MAC")}</section>
       ${svc ? `<section><h3>Announced services (mDNS)</h3><div class="vn-tags">${svc}</div>${learnBlock("mDNS")}</section>` : ""}
-      <section><h3>Open ports</h3>${ports ? `<div class="vn-chips">${ports}</div>${portDetail}` : `<p class="vn-muted">${d.scanned ? "No common ports open." : "Run a port scan to see what this device exposes."}</p>`}</section>
+      <section><h3>Open ports</h3>${ports ? portDetail : `<p class="vn-muted">${d.scanned ? "No common ports open." : "Run a port scan to see what this device exposes."}</p>`}</section>
       <section><h3>Security findings</h3>${findingList(d.findings)}</section>
       ${dns ? `<section><h3>DNS lookups via Pi-hole</h3><p class="vn-muted">${(d.pihole_queries || 0).toLocaleString()} queries. Red = blocked.</p><div class="vn-dnslist">${dns}</div></section>` : ""}
       ${nm ? `<section><h3>nmap ${ago(nm.time)}</h3><pre class="vn-pre">${esc(nm.output || "running…")}</pre></section>` : ""}
@@ -209,26 +284,52 @@ const VN = (() => {
   }
 
   function processDetail(p, s) {
-    const listen = p.listening.map(l => `<div class="vn-kv"><span>${l.proto.toUpperCase()} ${esc(l.ip)}:${l.port}</span><b>${l.exposed ? "reachable from network" : "this computer only"}</b></div>`).join("");
-    const conns = p.connections.slice(0, 60).map(c => {
-      const r = s.remotes.find(x => x.ip === c.rip) || { ip: c.rip, host: c.rhost, scope: c.scope };
-      return `<div class="vn-kv"><span>${esc(remoteLabel(r))}:${c.rport}</span><b>${esc(orgOf(r))} · ${esc(c.status)}</b></div>`;
+    const e = p.entry || s.proc_catalog?.[p.name];
+    const overall = mergeAssess([...p.connections, ...p.listening].map(x => x.assess));
+    const byOrg = {};
+    p.connections.forEach(c => (byOrg[c.org || orgOf(c)] ??= []).push(c));
+    const groups = Object.entries(byOrg).sort((a, b) => b[1].length - a[1].length).map(([org, cs]) => {
+      const a = mergeAssess(cs.map(c => c.assess));
+      const about = cs[0].org_about;
+      const rows = cs.slice(0, 12).map(c => `<div class="vn-conn"><span>${esc(c.story || `${c.process} → ${c.rhost || c.rip}:${c.rport}`)}</span><small>${esc(c.rip)}:${c.rport} · ${esc(c.status)}</small></div>`).join("");
+      return `<details class="vn-org"><summary>${verdictBadge(a.level)} <b>${esc(org)}</b> <span class="vn-muted">${cs.length} connection${cs.length > 1 ? "s" : ""}</span></summary>
+        ${about ? `<p class="vn-muted">${esc(about)}</p>` : ""}${a.level !== "ok" ? verdictBlock(a) : ""}${rows}${cs.length > 12 ? `<p class="vn-muted">and ${cs.length - 12} more</p>` : ""}</details>`;
     }).join("");
+    const listen = p.listening.map(l => `<div class="vn-portx"><div>${portChip(l)} <span class="vn-muted">${l.proto.toUpperCase()} ${esc(l.ip)}</span> ${verdictBadge(l.assess?.level)}</div>
+      <p>${l.exposed ? "Other devices can connect to this port." : "Only programs on this computer can connect."} ${esc(l.info?.about || "")}</p></div>`).join("");
+    const host = p.connections.find(c => c.rhost && c.scope === "public")?.rhost;
     return `<div class="vn-detail">
-      <div class="vn-detail-head">${icon("process", 28)}<div><h2>${esc(p.name)}</h2><p>PID ${p.pids.join(", ")}</p></div></div>
-      ${p.exe ? `<section><h3>Program</h3><code class="vn-code">${esc(p.exe)}</code></section>` : ""}
-      ${listen ? `<section><h3>Listening</h3>${listen}${learnBlock("LISTEN")}</section>` : ""}
-      ${conns ? `<section><h3>Connections (${p.connections.length})</h3>${conns}${learnBlock("ESTABLISHED")}</section>` : ""}
+      <div class="vn-detail-head">${icon("process", 28)}<div><h2>${esc(e?.title || p.name)}</h2><p>${e && e.title !== p.name ? `process "${esc(p.name)}" · ` : ""}PID ${p.pids.join(", ")}</p></div></div>
+      ${verdictBlock(overall)}
+      ${whatIsBlock(e, p.name)}
+      ${identityBlock(p.pids[0])}
+      ${groups ? `<section><h3>Where it connects (${p.connections.length})</h3>${groups}</section>` : ""}
+      ${listen ? `<section><h3>Ports it listens on</h3>${listen}${learnBlock("LISTEN")}</section>` : ""}
+      ${controlBlock(s, e, p.exe, host)}
     </div>`;
   }
 
   function remoteDetail(r, s) {
     const conns = s.connections.filter(c => c.rip === r.ip);
+    const a = mergeAssess(conns.map(c => c.assess));
+    const org = r.org || orgOf(r);
+    const how = r.org_via ? `Identified from its ${esc(r.org_via)}.` : "Not identified yet.";
+    const apps = {};
+    conns.forEach(c => (apps[c.process] ??= []).push(c));
+    const appRows = Object.entries(apps).map(([name, cs]) => {
+      const e = s.proc_catalog?.[name];
+      return `<div class="vn-conn" data-proc="${esc(name)}"><span><b>${esc(e?.title || name)}</b>${e ? ` <span class="vn-muted">(${esc(name)})</span>` : ""}: ${cs.length} connection${cs.length > 1 ? "s" : ""}, local port${cs.length > 1 ? "s" : ""} ${cs.slice(0, 4).map(c => c.lport).join(", ")}</span>${e?.what ? `<small>${esc(e.what)}</small>` : ""}</div>`;
+    }).join("");
+    const ports = r.ports.map(p => { const i = learn?.ports?.[p] || {}; const sus = catalog?.suspicious_ports?.[p];
+      return `<div class="vn-portx"><div>${portChip({ port: p })}</div><p>${esc(i.about || (p >= 49152 ? "A temporary port on the other side: this is an incoming connection, or a peer-to-peer link." : "No well-known service uses this port."))}</p>${sus && r.scope === "public" ? `<p class="v-${sus.level}">${esc(sus.text)}</p>` : ""}</div>`; }).join("");
     return `<div class="vn-detail">
-      <div class="vn-detail-head">${icon("globe", 28)}<div><h2>${esc(remoteLabel(r))}</h2><p>${esc(orgOf(r))} · ${esc(r.ip)} · ${esc(r.scope)}</p></div></div>
-      <section><h3>Ports</h3><div class="vn-chips">${r.ports.map(p => portChip({ port: p })).join("")}</div></section>
-      <section><h3>Who on this computer talks to it</h3>${conns.map(c => `<div class="vn-kv"><span>${esc(c.process)} (PID ${c.pid})</span><b>:${c.lport} → :${c.rport} ${esc(c.status)}</b></div>`).join("")}</section>
-      <section><h3>Learn</h3>${r.scope === "public" ? `<p class="vn-muted">A public internet address. The name comes from reverse DNS, which the owner of the IP controls; the organisation is a best guess from that name or the IP range.</p>` : learnBlock("ARP")}</section>
+      <div class="vn-detail-head">${icon("globe", 28)}<div><h2>${esc(remoteLabel(r))}</h2><p>${esc(org)} · ${esc(r.ip)} · ${esc(r.scope)}</p></div></div>
+      ${verdictBlock(a)}
+      <section><h3>Who runs this server</h3><p><b>${esc(org)}</b>. ${r.org_about ? esc(r.org_about) : ""}</p><p class="vn-muted">${how}${r.host ? ` Reverse DNS name: ${esc(r.host)}. The owner of the address sets that name, so treat it as a hint.` : " It has no reverse DNS name."}</p>
+        ${r.scope === "public" ? `<div data-whois="${esc(r.ip)}"><div class="vn-actions"><button data-act="whois" data-ip="${esc(r.ip)}">Look up the owner (RDAP)</button></div><p class="vn-muted">Asks the regional internet registry who holds this address. Sends only the IP address.</p></div>${externalLookups(r.ip)}` : learnBlock(r.scope === "private" ? "ARP" : "GATEWAY")}</section>
+      <section><h3>Which apps on this computer talk to it</h3>${appRows}</section>
+      <section><h3>Ports</h3>${ports}</section>
+      ${r.scope === "public" ? controlBlock(s, null, "", r.host) : ""}
     </div>`;
   }
 
@@ -236,10 +337,14 @@ const VN = (() => {
     const info = learn?.ports?.[port] || { name: "Unknown" };
     const local = s.listening.filter(l => l.port === port);
     const remote = s.devices.filter(d => (d.open_ports || []).some(p => p.port === port));
+    const outgoing = s.connections.filter(c => c.rport === port && c.scope !== "loopback");
+    const sus = catalog?.suspicious_ports?.[port];
     return `<div class="vn-detail">
       <div class="vn-detail-head">${icon("port", 28)}<div><h2>Port ${port}</h2><p>${esc(info.name)}</p></div></div>
       <section><h3>What it is</h3><p>${esc(info.about || "No well-known service is registered for this port.")}</p>${info.risk_note ? `<div class="vn-finding sev-${info.risk >= 3 ? "high" : "medium"}"><span class="vn-sev">Why it matters</span><div><p>${esc(info.risk_note)}</p></div></div>` : ""}</section>
       ${local.length ? `<section><h3>On this computer</h3>${local.map(l => `<div class="vn-kv"><span>${esc(l.process)}</span><b>${l.proto} ${esc(l.ip)} ${l.exposed ? "(network)" : "(local only)"}</b></div>`).join("")}</section>` : ""}
+      ${sus ? `<section><h3>If you see it going out to the internet</h3><p class="v-${sus.level}">${esc(sus.text)}</p></section>` : ""}
+      ${outgoing.length ? `<section><h3>Connections to this port right now</h3>${outgoing.slice(0, 20).map(c => `<div class="vn-conn" data-proc="${esc(c.process)}"><span>${esc(c.story || c.process)}</span><small>${verdictBadge(c.assess?.level)}</small></div>`).join("")}</section>` : ""}
       ${remote.length ? `<section><h3>Open on devices</h3>${remote.map(d => `<div class="vn-kv"><span>${esc(d.display_name)}</span><b>${esc(d.ip)}</b></div>`).join("")}</section>` : ""}
     </div>`;
   }
@@ -266,14 +371,47 @@ const VN = (() => {
   }
 
   // Wire buttons inside a rendered detail panel.
+  const procCache = {};
   function bindActions(root) {
-    root.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    root.querySelectorAll("[data-procinfo]").forEach(async el => {
+      const pid = el.dataset.procinfo;
+      const i = procCache[pid] ??= await api("/api/procinfo?pid=" + encodeURIComponent(pid)).catch(() => ({ error: "Lookup failed." }));
+      el.innerHTML = renderProcInfo(i);
+    });
+    root.querySelectorAll("[data-whois]").forEach(el => { const hit = whoisCache[el.dataset.whois]; if (hit) el.innerHTML = renderWhois(hit); });
+    root.querySelectorAll("[data-act=whois]").forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = "Asking the registry…";
+      const ip = b.dataset.ip;
+      const res = whoisCache[ip] = await api("/api/whois", { ip });
+      root.querySelectorAll(`[data-whois="${CSS.escape(ip)}"]`).forEach(el => el.innerHTML = renderWhois(res));
+      refresh();
+    });
+    root.querySelectorAll(".vn-conn[data-proc]").forEach(el => el.onclick = () => {
+      // Views that track their own selection listen for this; otherwise show the app in place.
+      const ev = new CustomEvent("vn-open", { detail: { t: "process", id: el.dataset.proc }, cancelable: true });
+      if (document.dispatchEvent(ev)) {
+        const p = processes(snap).find(x => x.name === el.dataset.proc);
+        if (p) { root.innerHTML = processDetail(p, snap); bindActions(root); }
+      }
+    });
+    root.querySelectorAll("[data-act]:not([data-act=whois])").forEach(b => b.onclick = () => {
       b.disabled = true; b.textContent = "Started…";
       if (b.dataset.act === "scan") scan([b.dataset.ip]);
       if (b.dataset.act === "nmap") nmap(b.dataset.ip);
       if (b.dataset.act === "ack") ack([b.dataset.ip]);
       if (b.dataset.act === "pihole") { b.disabled = false; b.textContent = "Pi-hole settings"; piholeDialog(); }
     });
+  }
+
+  const whoisCache = {};
+  function renderWhois(w) {
+    if (w.error) return `<p class="vn-muted">${esc(w.error)}</p>`;
+    return `<div class="vn-whois"><div class="vn-kv"><span>Registered to</span><b>${esc(w.org || "?")}</b></div>
+      ${w.network_name ? `<div class="vn-kv"><span>Network name</span><b>${esc(w.network_name)}</b></div>` : ""}
+      ${w.range ? `<div class="vn-kv"><span>Address block</span><b>${esc(w.range)}</b></div>` : ""}
+      ${w.country ? `<div class="vn-kv"><span>Country</span><b>${esc(w.country)}</b></div>` : ""}
+      ${w.abuse ? `<div class="vn-kv"><span>Abuse contact</span><b>${esc(w.abuse)}</b></div>` : ""}
+      <p class="vn-muted">From ${esc(w.source)}. A cloud or hosting company here means the server is rented: the company runs the hardware, a customer runs the service.</p></div>`;
   }
 
   // ---------- Pi-hole settings dialog ----------
@@ -318,10 +456,11 @@ const VN = (() => {
 
   const fmtRate = bps => bytes(bps) + "/s";
   // Every view links to the others; keep this list in sync with static/index.html.
-  const VIEWS = [["constellation.html", "Constellation"], ["console.html", "Console"], ["orbit.html", "Orbit"], ["pulse.html", "Pulse"], ["flow.html", "Flow"]];
+  const VIEWS = [["constellation.html", "Constellation"], ["console.html", "Console"], ["orbit.html", "Orbit"], ["pulse.html", "Pulse"], ["flow.html", "Flow"], ["guide.html", "Field Guide"]];
   const viewLinks = cur => VIEWS.map(([f, n]) => `<a href="${f}"${f === cur ? ' aria-current="page"' : ""}>${n}</a>`).join("");
 
-  return { start, refresh, discover, scan, nmap, api, ack, history, fmtRate, VIEWS, viewLinks, orgOf, remoteLabel, esc, bytes, ago, icon, processes, stats, narrate,
+  return { verdictBadge, verdictBlock, mergeAssess, whatIsBlock, controlBlock, LEVEL_LABEL, LEVELS, get catalog() { return catalog; },
+    start, refresh, discover, scan, nmap, api, ack, history, fmtRate, VIEWS, viewLinks, orgOf, remoteLabel, esc, bytes, ago, icon, processes, stats, narrate,
     deviceDetail, processDetail, remoteDetail, portDetail, piholeDetail, ICON_PATHS, portChip, findingList, learnBlock, bindActions, piholeDialog, jobText,
     get snap() { return snap; }, get learn() { return learn; }, SEV };
 })();

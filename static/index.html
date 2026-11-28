@@ -26,7 +26,7 @@
 <body>
 <main>
   <h1>VisualNetwork</h1>
-  <p class="lead">Five views of the same live data: every device on your network, every port open on this computer, who each app talks to, Pi-hole DNS, and a basic vulnerability scan. Each one is a full tool; use whichever fits the question.</p>
+  <p class="lead">Five views of the same live data, plus a field guide that explains everything they show: every device on your network, every port open on this computer, who each app talks to, Pi-hole DNS, and a basic vulnerability scan. Each one is a full tool; use whichever fits the question.</p>
   <div class="grid">
     <a class="card" href="constellation.html">
       <div class="thumb" style="background:radial-gradient(circle at 50% 50%,#0c1426,#05070d)">
@@ -69,6 +69,14 @@
         <svg viewBox="0 0 300 170"><g fill="none" opacity=".55"><path d="M40 30 C150 30 150 40 260 40" stroke="#7c5cff" stroke-width="18"/><path d="M40 70 C150 70 150 95 260 95" stroke="#00a3a3" stroke-width="12"/><path d="M40 110 C150 110 150 60 260 60" stroke="#ff7a45" stroke-width="8"/><path d="M40 140 C150 140 150 135 260 135" stroke="#7c5cff" stroke-width="10"/></g>
         <g fill="#1f2340"><rect x="30" y="18" width="10" height="134" rx="2"/><rect x="260" y="28" width="10" height="120" rx="2"/></g></svg></div>
       <div class="body"><h2>E · Flow</h2><p>Sankey diagram: apps to ports to the organisations they talk to, and devices to the domains they look up. Best for seeing where traffic goes.</p></div>
+    </a>
+    <a class="card" href="guide.html">
+      <div class="thumb" style="background:#f6f7f9">
+        <svg viewBox="0 0 300 170"><g fill="#fff" stroke="#e2e5ea"><rect x="24" y="22" width="120" height="58" rx="8"/><rect x="156" y="22" width="120" height="58" rx="8"/><rect x="24" y="92" width="120" height="58" rx="8"/><rect x="156" y="92" width="120" height="58" rx="8"/></g>
+        <g fill="#1c2027"><rect x="34" y="32" width="60" height="7" rx="2"/><rect x="166" y="32" width="70" height="7" rx="2"/><rect x="34" y="102" width="50" height="7" rx="2"/><rect x="166" y="102" width="64" height="7" rx="2"/></g>
+        <g fill="#e2e5ea"><rect x="34" y="48" width="96" height="5" rx="2"/><rect x="34" y="58" width="80" height="5" rx="2"/><rect x="166" y="48" width="96" height="5" rx="2"/><rect x="34" y="118" width="90" height="5" rx="2"/><rect x="166" y="118" width="88" height="5" rx="2"/></g>
+        <rect x="106" y="30" width="30" height="10" rx="3" fill="#1d9a5b" opacity=".25"/><rect x="238" y="30" width="30" height="10" rx="3" fill="#d99a06"/><rect x="106" y="100" width="30" height="10" rx="3" fill="#1d9a5b" opacity=".25"/><rect x="238" y="100" width="30" height="10" rx="3" fill="#d1293d"/></svg></div>
+      <div class="body"><h2>F · Field Guide</h2><p>Every app, server and open port explained in plain words: what it is, who signed it, whether it looks normal, and how to stop it. Exports a Markdown report.</p></div>
     </a>
   </div>
   <p class="status" id="status"></p>

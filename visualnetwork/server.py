@@ -9,7 +9,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import discover, local, paths, scan
+from . import catalog, discover, local, lookups, paths, scan
 from .history import SAMPLE_SECONDS, DemoTraffic, History
 from .knowledge import GLOSSARY, PORTS
 from .pihole import PiHole
@@ -213,6 +213,17 @@ class State:
                              ip=ip, ports=[p["port"] for p in ports])
         self.save_devices()
 
+    def run_whois_unknown(self, progress):
+        socks = self._socks[1] or local.sockets()
+        annotate(socks)
+        ips = sorted({c["rip"] for c in socks["connections"] if c["scope"] == "public" and c.get("org_via") != "known address range"
+                      and not lookups.cached(c["rip"])})[:60]
+        for i, ip in enumerate(ips):
+            progress(f"Asking the internet registries who owns {ip} ({i + 1}/{len(ips)})", int(100 * i / max(1, len(ips))))
+            lookups.whois(ip)
+            time.sleep(0.4)  # registries rate-limit; stay well under it
+        self.history.add("whois", f"Looked up the owners of {len(ips)} servers", count=len(ips))
+
     def run_nmap(self, ip, progress):
         progress(f"nmap -sV --script vulners {ip}", 10)
         self.nmap[ip] = {"output": scan.nmap_scan(ip), "time": time.time()}
@@ -276,7 +287,9 @@ class State:
             findings.extend(d["findings"])
         findings.sort(key=lambda f: order.get(f["severity"], 9))
 
+        proc_catalog, proc_unknown = annotate(socks)
         return {
+            "proc_catalog": proc_catalog, "proc_unknown": proc_unknown,
             "time": time.time(), "host": host, "listening": socks["listening"], "connections": socks["connections"],
             "visibility": {"complete": socks["complete"], "hidden_processes": socks["hidden_processes"]},
             "remotes": _remotes(socks["connections"]), "devices": devices, "discovery_note": self.discovery_note,
@@ -317,13 +330,61 @@ class State:
                                      "is_self": True, "alive": True, "seen": now, "first_seen": now, "open_ports": []}
 
 
+_match_cache = {}
+
+
+def _match(name, exe):
+    k = (name, exe or "")
+    if k not in _match_cache:
+        _match_cache[k] = catalog.match_process(name, exe or "")
+    return _match_cache[k]
+
+
+def annotate(socks):
+    """Attach field-guide identity, organisation, a one-line story and a verdict to every socket."""
+    registry = lookups.all_cached()
+    procs, unknown = {}, set()
+    for c in socks["connections"]:
+        e = _match(c["process"], c.get("exe"))
+        if c["scope"] == "loopback":
+            org, about, via = "This computer", "A connection between two programs on this computer; it never leaves the machine.", ""
+        elif c["scope"] in ("private", "link-local"):
+            org, about, via = "Local network", "A device on your own network.", ""
+        elif c["scope"] == "cgnat":
+            org, about, via = catalog.identify_org(c["rip"], c.get("rhost"), registry.get(c["rip"]))
+            if org == "Unknown":
+                org, about, via = ("Private overlay network", "An address in 100.64.0.0/10: a Tailscale device, or your ISP's carrier-grade NAT.", "address range")
+        else:
+            org, about, via = catalog.identify_org(c["rip"], c.get("rhost"), registry.get(c["rip"]))
+        c.update(cat=e["id"] if e else None, org=org, org_about=about, org_via=via,
+                 story=catalog.describe_connection(c, e, org))
+        c["assess"] = {"level": "ok", "reasons": [{"level": "ok", "text": "Stays on this computer."}]} if c["scope"] == "loopback" \
+            else catalog.assess_connection(c, e, org)
+        if e:
+            procs[c["process"]] = catalog.entry_public(e)
+        else:
+            unknown.add(c["process"])
+    for l in socks["listening"]:
+        e = _match(l["process"], l.get("exe"))
+        l["cat"] = e["id"] if e else None
+        l["assess"] = catalog.assess_listen(l, e)
+        if e:
+            procs[l["process"]] = catalog.entry_public(e)
+        else:
+            unknown.add(l["process"])
+    return procs, sorted(unknown)
+
+
 def _remotes(connections):
     out = {}
     for c in connections:
         if c["scope"] == "loopback":
             continue
         r = out.setdefault(c["rip"], {"ip": c["rip"], "host": c.get("rhost") or "", "scope": c["scope"],
-                                      "ports": set(), "processes": set(), "count": 0, "states": set()})
+                                      "org": c.get("org", ""), "org_about": c.get("org_about", ""), "org_via": c.get("org_via", ""),
+                                      "level": "ok", "ports": set(), "processes": set(), "count": 0, "states": set()})
+        if catalog.LEVELS.index(c.get("assess", {}).get("level", "ok")) > catalog.LEVELS.index(r["level"]):
+            r["level"] = c["assess"]["level"]
         r["count"] += 1
         r["ports"].add(c["rport"])
         r["processes"].add(c["process"])
@@ -381,6 +442,13 @@ def make_handler(state, port):
                         since = 0
                     events, series = state.history.since(since)
                     return self._send(200, {"now": time.time(), "events": events, "series": series})
+                if path == "/api/catalog":
+                    return self._send(200, catalog.catalog_public())
+                if path == "/api/procinfo":
+                    q = parse_qs(urlparse(self.path).query)
+                    if state.demo:
+                        return self._send(200, {"error": "Not available with demo data."})
+                    return self._send(200, lookups.process_info(q.get("pid", ["0"])[0]))
                 if path == "/api/learn":
                     return self._send(200, {"glossary": GLOSSARY, "ports": {p: {"name": v[0], "about": v[1], "risk_note": v[2], "risk": v[3]} for p, v in PORTS.items()}})
                 return self._static(path)
@@ -412,6 +480,15 @@ def make_handler(state, port):
                 if not scan.allowed_target(ip):
                     return self._send(400, {"error": "only private addresses can be scanned"})
                 return self._send(200, {"started": state.start_job("nmap", lambda p: state.run_nmap(ip, p))})
+            if path == "/api/whois":
+                # POST (not GET) because it contacts an outside service; the custom header check above keeps other sites from triggering it.
+                if state.demo:
+                    return self._send(200, {"error": "Not available with demo data."})
+                return self._send(200, lookups.whois(str(body.get("ip", ""))))
+            if path == "/api/whois_unknown":
+                if state.demo:
+                    return self._send(200, {"started": False, "demo": True})
+                return self._send(200, {"started": state.start_job("whois", state.run_whois_unknown)})
             if path == "/api/ack":
                 ips = body.get("ips")
                 state.ack(set(ips) if isinstance(ips, list) else None)

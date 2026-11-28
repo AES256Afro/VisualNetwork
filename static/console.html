@@ -315,6 +315,7 @@ function wireTable(root, id, rows, cols, onRow) {
 }
 
 const gone = msg => `<div class="vn-detail"><p class="vn-muted" style="margin-top:40px">${E(msg)}</p></div>`;
+document.addEventListener("vn-open", e => { if (e.detail.t === "process") { fly({ t: "process", id: e.detail.id }); e.preventDefault(); } });
 function fly(ref) {
   flyRef = ref;
   const box = $("fly");

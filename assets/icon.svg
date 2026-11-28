@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#14213d"/><stop offset="1" stop-color="#05070d"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <g stroke="#3a4a6b" stroke-width="10" opacity=".9">
+    <line x1="512" y1="512" x2="300" y2="512"/><line x1="300" y1="512" x2="215" y2="350"/><line x1="300" y1="512" x2="200" y2="640"/>
+    <line x1="300" y1="512" x2="330" y2="740"/><line x1="512" y1="512" x2="730" y2="512"/><line x1="730" y1="512" x2="800" y2="330"/>
+    <line x1="730" y1="512" x2="820" y2="690"/>
+  </g>
+  <g fill="none" stroke="#c49bff" stroke-width="10" opacity=".75"><path d="M540 470 Q650 300 800 330"/><path d="M545 560 Q690 720 820 690"/></g>
+  <g filter="url(#glow)" stroke-width="16" fill="#0b1120">
+    <circle cx="512" cy="512" r="78" stroke="#ffffff"/>
+    <circle cx="300" cy="512" r="50" stroke="#7cf2b0"/>
+    <circle cx="215" cy="350" r="34" stroke="#7cf2b0"/>
+    <circle cx="200" cy="640" r="34" stroke="#ff4d6d"/>
+    <circle cx="330" cy="740" r="30" stroke="#7cf2b0"/>
+    <circle cx="730" cy="512" r="54" stroke="#5ee6ff"/>
+    <circle cx="800" cy="330" r="38" stroke="#5ee6ff"/>
+    <circle cx="820" cy="690" r="42" stroke="#5ee6ff"/>
+  </g>
+  <g fill="#c49bff"><circle cx="600" cy="400" r="14"/><circle cx="610" cy="640" r="14"/></g>
+</svg>

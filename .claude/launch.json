@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "visualnetwork-demo", "runtimeExecutable": "python3", "runtimeArgs": ["run.py", "--demo", "--no-browser", "--port", "8766"], "port": 8766 },
+    { "name": "visualnetwork", "runtimeExecutable": "python3", "runtimeArgs": ["run.py", "--no-browser"], "port": 8765 }
+  ]
+}

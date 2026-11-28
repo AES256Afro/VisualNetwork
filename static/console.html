@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Console</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --vn-bg: #f4f5f7; --vn-panel: #ffffff; --vn-fg: #1b1f27; --vn-muted: #697386; --vn-line: #e3e6ec; --vn-inset: #f0f2f5;
+    --vn-accent: #2f6bff; --vn-high: #d92d4b; --vn-medium: #e8a10f; --vn-low: #3f7dd9; --ok: #1f9d63; --side: #111827; --side-fg: #cbd2df;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --vn-bg: #0e1116; --vn-panel: #161a21; --vn-fg: #e4e8ef; --vn-muted: #8a93a4; --vn-line: #262c36; --vn-inset: #1d222b;
+    --vn-accent: #6a95ff; --vn-high: #ff5b76; --vn-medium: #f0b43c; --vn-low: #6a95ff; --ok: #3ccf8e; --side: #0a0c10; --side-fg: #aab3c3; } }
+  :root[data-theme="dark"] {
+    --vn-bg: #0e1116; --vn-panel: #161a21; --vn-fg: #e4e8ef; --vn-muted: #8a93a4; --vn-line: #262c36; --vn-inset: #1d222b;
+    --vn-accent: #6a95ff; --vn-high: #ff5b76; --vn-medium: #f0b43c; --vn-low: #6a95ff; --ok: #3ccf8e; --side: #0a0c10; --side-fg: #aab3c3; }
+  body { background: var(--vn-bg); color: var(--vn-fg); font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; grid-template-columns: 210px 1fr; }
+  nav { background: var(--side); color: var(--side-fg); min-height: 100vh; padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+  nav .logo { font-weight: 700; color: #fff; letter-spacing: .02em; padding: 4px 10px 18px; display: flex; gap: 8px; align-items: center; }
+  nav .logo svg { color: var(--vn-accent); }
+  nav button { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; text-align: left; padding: 8px 10px; border-radius: 7px; font-size: 13px; white-space: nowrap; }
+  nav button:hover { background: rgb(255 255 255 / .06); }
+  nav button.on { background: rgb(255 255 255 / .1); color: #fff; }
+  nav button .n { margin-left: auto; font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
+  nav button .n.hot { opacity: 1; color: #fff; background: var(--vn-accent); border-radius: 999px; padding: 0 6px; }
+  nav .views { margin-top: 14px; padding: 12px 4px 0; border-top: 1px solid rgb(255 255 255 / .08); display: flex; flex-direction: column; gap: 1px; }
+  nav .views small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; padding: 0 6px 4px; }
+  nav .views a { color: inherit; text-decoration: none; padding: 5px 6px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  nav .views a:hover { background: rgb(255 255 255 / .06); }
+  nav .views a[aria-current] { color: #fff; background: rgb(255 255 255 / .1); }
+  nav .foot { margin-top: auto; font-size: 11px; opacity: .7; padding: 10px; }
+  nav .foot kbd { font: 10px ui-monospace, Menlo, monospace; border: 1px solid rgb(255 255 255 / .2); border-radius: 3px; padding: 0 3px; }
+  main { padding: 20px 24px 40px; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .top h1 { font-size: 20px; margin: 0 auto 0 0; }
+  .top .sub { color: var(--vn-muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .btn { border: 1px solid var(--vn-line); background: var(--vn-panel); color: var(--vn-fg); padding: 7px 12px; border-radius: 7px; font-size: 13px; }
+  .btn:hover:not(:disabled) { border-color: var(--vn-accent); }
+  .btn.primary { background: var(--vn-accent); border-color: var(--vn-accent); color: #fff; font-weight: 600; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  .job { font-size: 12px; color: var(--vn-accent); }
+  .progress { height: 3px; background: var(--vn-line); border-radius: 2px; overflow: hidden; width: 120px; }
+  .progress i { display: block; height: 100%; background: var(--vn-accent); transition: width .4s; }
+  .banner { background: color-mix(in srgb, var(--vn-medium) 14%, var(--vn-panel)); border: 1px solid color-mix(in srgb, var(--vn-medium) 40%, transparent); padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .kpi:hover { border-color: var(--vn-accent); }
+  .kpi span { color: var(--vn-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi b { display: block; font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi small { color: var(--vn-muted); }
+  .kpi.bad b { color: var(--vn-high); } .kpi.warn b { color: var(--vn-medium); } .kpi.good b { color: var(--ok); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .card { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card + .card, .card.mb { margin-bottom: 16px; }
+  .grid .card + .card { margin-bottom: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card h2 a { font-weight: 400; color: var(--vn-accent); cursor: pointer; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; color: var(--vn-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 8px; border-bottom: 1px solid var(--vn-line); cursor: pointer; white-space: nowrap; user-select: none; position: sticky; top: 0; background: var(--vn-panel); z-index: 1; }
+  th.ns { cursor: default; width: 28px; }
+  th.sorted::after { content: " ↓"; } th.sorted.asc::after { content: " ↑"; }
+  td { padding: 8px; border-bottom: 1px solid var(--vn-line); vertical-align: middle; }
+  tr.row { cursor: pointer; } tr.row:hover td { background: var(--vn-inset); }
+  tr.off td { color: var(--vn-muted); }
+  tr.off .who .ic { opacity: .55; }
+  tr.sel td { background: color-mix(in srgb, var(--vn-accent) 8%, transparent); }
+  td.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  td .dim { color: var(--vn-muted); font-size: 12px; display: block; }
+  td input[type=checkbox], th input[type=checkbox] { accent-color: var(--vn-accent); margin: 0; cursor: pointer; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who .ic { width: 30px; height: 30px; border-radius: 8px; background: var(--vn-inset); display: grid; place-items: center; color: var(--vn-accent); flex: none; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--vn-inset); color: var(--vn-muted); white-space: nowrap; }
+  .badge.ex { background: color-mix(in srgb, var(--vn-medium) 20%, transparent); color: var(--vn-fg); }
+  .badge.loc { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .badge.high { background: var(--vn-high); color: #fff; } .badge.medium { background: var(--vn-medium); color: #1a1200; }
+  .badge.new { background: var(--vn-accent); color: #fff; font-weight: 650; font-size: 10px; letter-spacing: .04em; margin-left: 6px; vertical-align: 1px; }
+  .badge.ev-open { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .badge.ev-close { background: var(--vn-inset); color: var(--vn-muted); }
+  .badge.ev-new { background: color-mix(in srgb, var(--vn-accent) 18%, transparent); color: var(--vn-accent); }
+  .badge.ev-warn { background: color-mix(in srgb, var(--vn-medium) 22%, transparent); color: var(--vn-fg); }
+  .badge.ev-scan { background: color-mix(in srgb, var(--vn-low) 16%, transparent); color: var(--vn-low); }
+  .st { white-space: nowrap; }
+  .st i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--ok); vertical-align: 1px; }
+  .st.off i { background: var(--vn-muted); }
+  .tablewrap { overflow: auto; max-height: calc(100vh - 240px); }
+  .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .filters input[type=text], .filters input:not([type]), .filters select { border: 1px solid var(--vn-line); background: var(--vn-panel); color: var(--vn-fg); padding: 6px 10px; border-radius: 7px; font: inherit; }
+  .filters input[data-f] { width: 240px; }
+  .filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--vn-muted); font-size: 12px; cursor: pointer; user-select: none; }
+  .filters label input { accent-color: var(--vn-accent); margin: 0; }
+  .filters .grow { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--vn-line); border-radius: 7px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: 0; background: var(--vn-panel); color: var(--vn-muted); padding: 6px 10px; font-size: 12px; border-right: 1px solid var(--vn-line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--vn-fg); }
+  .seg button.on { background: var(--vn-inset); color: var(--vn-fg); font-weight: 600; }
+  .seg button .c { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; font-weight: 400; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 12px; }
+  .bar.newbar { background: color-mix(in srgb, var(--vn-accent) 10%, var(--vn-panel)); border: 1px solid color-mix(in srgb, var(--vn-accent) 35%, transparent); }
+  .bar.selbar { background: var(--vn-inset); border: 1px solid var(--vn-line); }
+  .bar .grow { flex: 1; }
+  .bar .msg { flex: 1 1 260px; }
+  .bar > svg { color: var(--vn-accent); flex: none; }
+  td .vn-chips { min-width: 190px; }
+  .flyout { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--vn-panel); border-left: 1px solid var(--vn-line); box-shadow: -10px 0 30px rgb(0 0 0 / .12); padding: 20px; overflow: auto; transform: translateX(100%); transition: transform .2s; z-index: 10; }
+  .flyout.open { transform: none; }
+  .flyout .x { float: right; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); border-radius: 6px; width: 28px; height: 28px; }
+  .strip { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 8px 0 4px; }
+  .node { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 86px; font-size: 11px; color: var(--vn-muted); text-align: center; cursor: pointer; }
+  .node .ic { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--vn-line); display: grid; place-items: center; color: var(--vn-accent); background: var(--vn-inset); position: relative; }
+  .node .ic.f::after { content: ""; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--vn-high); border: 2px solid var(--vn-panel); }
+  .node .ic.new { border-color: var(--vn-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vn-accent) 25%, transparent); }
+  .node.off .ic { opacity: .45; border-style: dashed; }
+  .strip .wire { flex: 1; min-width: 20px; height: 2px; background: var(--vn-line); margin-bottom: 18px; }
+  .lane { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 4px; padding-top: 12px; border-top: 1px dashed var(--vn-line); }
+  .lane .node span { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .narr li { margin: 4px 0; }
+  .pane { display: none; } .pane.on { display: block; }
+  .learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .learn-grid .card p { margin: 4px 0 0; color: var(--vn-muted); }
+  .legend-inline { display: flex; gap: 12px; font-size: 12px; font-weight: 400; color: var(--vn-muted); align-items: center; flex-wrap: wrap; }
+  .legend-inline i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .legend-inline b { color: var(--vn-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chart { position: relative; height: 200px; }
+  .chart svg { display: block; }
+  .chart .gl { stroke: var(--vn-line); stroke-width: 1; }
+  .chart .gl.mid { stroke: var(--vn-muted); stroke-opacity: .35; }
+  .chart .a-recv { fill: color-mix(in srgb, var(--vn-accent) 24%, transparent); }
+  .chart .l-recv { fill: none; stroke: var(--vn-accent); stroke-width: 1.5; }
+  .chart .a-sent { fill: color-mix(in srgb, var(--ok) 24%, transparent); }
+  .chart .l-sent { fill: none; stroke: var(--ok); stroke-width: 1.5; }
+  .chart .l-conn { fill: none; stroke: var(--vn-medium); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .chart text { font-size: 10px; fill: var(--vn-muted); font-variant-numeric: tabular-nums; }
+  .chart .hov line { stroke: var(--vn-fg); stroke-opacity: .4; }
+  .chart .hov circle { stroke: var(--vn-panel); stroke-width: 2; }
+  .chart-empty { height: 100%; display: grid; place-items: center; color: var(--vn-muted); }
+  .readout { position: absolute; top: 10px; pointer-events: none; background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 8px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 14px rgb(0 0 0 / .12); white-space: nowrap; line-height: 1.6; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .readout .k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .ev { display: grid; grid-template-columns: 84px auto minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--vn-line); cursor: pointer; }
+  .ev:last-child { border-bottom: 0; }
+  .ev:hover .tx { color: var(--vn-accent); }
+  .ev .t { font: 11px ui-monospace, Menlo, monospace; color: var(--vn-muted); }
+  .ev .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vn-finding.click { cursor: pointer; }
+  .vn-finding.click:hover b { color: var(--vn-accent); }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--vn-fg); color: var(--vn-bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; min-height: 0; flex-direction: row; overflow-x: auto; padding: 8px; }
+    nav .logo, nav .foot, nav .views small { display: none; }
+    nav .views { flex-direction: row; margin: 0 0 0 8px; padding: 0 0 0 8px; border-top: 0; border-left: 1px solid rgb(255 255 255 / .12); align-items: center; }
+    main { padding: 16px; } .grid { grid-template-columns: 1fr; } .filters input[data-f] { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main>
+  <div class="top">
+    <h1 id="title">Overview</h1>
+    <span class="job" id="job"></span><div class="progress" id="prog" hidden><i></i></div>
+    <button class="btn primary" id="bDisc">Discover devices</button>
+    <button class="btn" id="bScan">Scan all ports</button>
+    <button class="btn" id="bPi">Pi-hole</button>
+    <button class="btn" id="bTheme" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </div>
+  <div id="banners"></div>
+  <section class="pane on" id="p-overview"></section>
+  <section class="pane" id="p-activity"></section>
+  <section class="pane" id="p-devices"></section>
+  <section class="pane" id="p-ports"></section>
+  <section class="pane" id="p-conns"></section>
+  <section class="pane" id="p-dns"></section>
+  <section class="pane" id="p-findings"></section>
+  <section class="pane" id="p-learn"></section>
+</main>
+<div class="flyout" id="fly"><button class="x" id="flyX" aria-label="Close">×</button><div id="flyBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id), E = VN.esc, I = VN.icon;
+const TABS = [["overview", "Overview", "shield"], ["activity", "Activity", "dns"], ["devices", "Devices", "router"], ["ports", "Listening ports", "port"],
+  ["conns", "Connections", "globe"], ["dns", "DNS (Pi-hole)", "dns"], ["findings", "Findings", "shield"], ["learn", "Learn", "unknown"]];
+const TAB_IDS = TABS.map(t => t[0]);
+let tab = TAB_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+let sort = {}, flyRef = null, lastTab = null;
+const filt = { devices: "", ports: "", conns: "", activity: "", dns: "" };
+let devQuick = "all", portsNet = false, dnsBlocked = false, range = 15, hoverX = null, chart = null;
+const sel = new Set();
+const sevOn = new Set(["high", "medium", "low", "info"]);
+const evOn = new Set(["conn", "ports", "devices", "scans"]);
+
+try { const t = localStorage.getItem("vn-console-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+
+// ---------- events ----------
+const EV = {
+  conn_open: ["Connected", "conn", "ev-open"], conn_close: ["Closed", "conn", "ev-close"],
+  listen_open: ["Port opened", "ports", "ev-open"], listen_close: ["Port closed", "ports", "ev-close"],
+  device_new: ["New device", "devices", "ev-new"], device_online: ["Online", "devices", "ev-open"],
+  device_offline: ["Offline", "devices", "ev-close"], device_moved: ["Moved", "devices", "ev-new"],
+  discovery: ["Discovery", "scans", "ev-scan"], scan: ["Port scan", "scans", "ev-scan"],
+};
+const EV_GROUPS = [["conn", "Connections"], ["ports", "Listening ports"], ["devices", "Devices"], ["scans", "Scans"]];
+const evMeta = e => {
+  const m = EV[e.type] || [e.type, "scans", ""];
+  // A new listener on all interfaces is worth noticing, unlike one bound to localhost.
+  return e.type === "listen_open" && e.exposed ? [m[0], m[1], "ev-warn"] : m;
+};
+const clock = (t, secs = true) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: secs ? "2-digit" : undefined });
+const H = VN.history(onHistory);
+const evById = id => H.events.find(e => e.id === id);
+
+function onHistory() {
+  if (!VN.snap) return;
+  if (tab === "overview") { drawChart(); drawRecent(); }
+  if (tab === "activity") render(VN.snap);
+}
+
+function openEvent(e) {
+  if (!e) return;
+  const s = VN.snap;
+  const hasProc = name => VN.processes(s).some(p => p.name === name);
+  if (e.type.startsWith("conn")) {
+    if (s.remotes.some(r => r.ip === e.ip)) return fly({ t: "remote", id: e.ip });
+    if (hasProc(e.process)) return fly({ t: "process", id: e.process });
+    return fly({ t: "event", id: e.id });
+  }
+  if (e.type.startsWith("listen")) return hasProc(e.process) ? fly({ t: "process", id: e.process }) : fly({ t: "port", id: e.port });
+  if (e.ip && s.byIp[e.ip]) return fly({ t: "device", id: e.ip });
+  if (e.type === "discovery") return go("devices");
+  fly({ t: "event", id: e.id });
+}
+
+function eventDetail(e) {
+  const r = { ip: e.ip, host: e.host, scope: e.scope };
+  const rows = [["When", `${clock(e.t)} (${VN.ago(e.t)})`], ["Type", evMeta(e)[0]], ["Program", e.process],
+    ["Remote", e.ip ? `${e.host || e.ip}${e.port ? ":" + e.port : ""}` : ""], ["Organisation", e.ip && e.scope ? VN.orgOf(r) : ""]].filter(x => x[1]);
+  return `<div class="vn-detail"><div class="vn-detail-head">${I("dns", 28)}<div><h2>${E(evMeta(e)[0])}</h2><p>${E(e.text)}</p></div></div>
+    <section><h3>Event</h3>${rows.map(([k, v]) => `<div class="vn-kv"><span>${k}</span><b>${E(v)}</b></div>`).join("")}</section>
+    ${e.port ? `<section><h3>Port</h3><div class="vn-chips">${VN.portChip({ port: e.port })}</div><p class="vn-muted">${E(VN.learn?.ports?.[e.port]?.about || "")}</p></section>` : ""}
+    <p class="vn-muted">This connection is closed now, so there is no live host to show.</p></div>`;
+}
+
+function evRow(e) {
+  const [label, , cls] = evMeta(e);
+  return `<div class="ev" data-ev="${e.id}"><span class="t">${clock(e.t)}</span><span class="badge ${cls}">${E(label)}</span><span class="tx" title="${E(e.text)}">${E(e.text)}</span></div>`;
+}
+const bindEvents = root => root.querySelectorAll("[data-ev]").forEach(el => el.onclick = () => openEvent(evById(+el.dataset.ev)));
+
+// ---------- shell ----------
+function nav(s) {
+  const st = VN.stats(s);
+  const fresh = s.devices.filter(d => d.is_new).length;
+  const counts = { devices: st.devices, ports: st.listening, conns: st.connections, findings: st.high + st.medium, dns: s.pihole ? s.pihole.summary.clients : "" };
+  $("nav").innerHTML = `<div class="logo">${I("shield", 20)}VisualNetwork</div>` + TABS.map(([id, label, ic], i) =>
+    `<button data-tab="${id}" class="${tab === id ? "on" : ""}" title="${label} (${i + 1})">${I(ic, 16)}${label}${id === "devices" && fresh
+      ? `<span class="n hot" title="${fresh} new">${fresh} new</span>` : `<span class="n">${counts[id] ?? ""}</span>`}</button>`).join("") +
+    `<div class="views"><small>Views</small>${VN.viewLinks("console.html")}</div>` +
+    `<div class="foot">${E(s.host.hostname)}<br>${E(s.host.os_pretty)}<br>${E(s.host.primary?.cidr || "")}<br><br><kbd>/</kbd> filter · <kbd>1</kbd>-<kbd>8</kbd> tabs · <kbd>Esc</kbd> close</div>`;
+  $("nav").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));
+}
+function go(t) { tab = t; history.replaceState(null, "", "#" + t); render(VN.snap); }
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+// Every poll rebuilds the pane; carry focus, caret and scroll positions across the rebuild.
+function capture() {
+  const a = document.activeElement, st = { focus: null, scroll: {}, win: scrollY };
+  if (a?.dataset?.f) st.focus = { f: a.dataset.f, s: a.selectionStart, e: a.selectionEnd };
+  document.querySelectorAll("[data-scroll]").forEach(el => {
+    // New events land at the top of the log; anchor on the first visible row so the view does not drift.
+    const row = el.scrollTop > 0 && [...el.querySelectorAll("tr[data-ev]")].find(r => r.offsetTop + r.offsetHeight > el.scrollTop);
+    st.scroll[el.dataset.scroll] = row ? { top: el.scrollTop, ev: row.dataset.ev, off: row.offsetTop - el.scrollTop } : { top: el.scrollTop };
+  });
+  return st;
+}
+function restore(st) {
+  Object.entries(st.scroll).forEach(([k, v]) => {
+    const el = document.querySelector(`[data-scroll="${k}"]`);
+    if (!el) return;
+    const row = v.ev && el.querySelector(`tr[data-ev="${v.ev}"]`);
+    el.scrollTop = row ? row.offsetTop - v.off : v.top;
+  });
+  if (scrollY !== st.win) scrollTo(0, st.win);
+  if (st.focus) {
+    const n = document.querySelector(`.pane.on [data-f="${st.focus.f}"]`);
+    if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(st.focus.s, st.focus.e); } catch {} }
+  }
+}
+
+function sortState(id, cols) { return sort[id] || { k: cols.find(c => c.def)?.k || cols.find(c => !c.ns).k, asc: true }; }
+function sortRows(id, rows, cols) {
+  const s = sortState(id, cols), col = cols.find(c => c.k === s.k), val = col.v || (r => r[col.k]);
+  return [...rows].sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * (s.asc ? 1 : -1); });
+}
+function table(id, rows, cols, rowCls = () => "") {
+  const s = sortState(id, cols);
+  return `<div class="tablewrap" data-scroll="${id}"><table data-t="${id}"><thead><tr>${cols.map(c => c.ns ? `<th class="ns">${c.h}</th>`
+    : `<th data-k="${c.k}" class="${c.k === s.k ? "sorted" + (s.asc ? " asc" : "") : ""}">${c.h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr class="row ${rowCls(r)}" data-i="${i}">${cols.map(c => `<td class="${c.cls || ""}">${c.r ? c.r(r) : E(r[c.k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function wireTable(root, id, rows, cols, onRow) {
+  const s = sortState(id, cols), t = root.querySelector(`table[data-t="${id}"]`);
+  t.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; sort[id] = { k, asc: s.k === k ? !s.asc : true }; render(VN.snap); });
+  t.querySelectorAll("tr.row").forEach(tr => tr.onclick = e => { if (!e.target.closest("input, button, a, label")) onRow(rows[+tr.dataset.i]); });
+}
+
+const gone = msg => `<div class="vn-detail"><p class="vn-muted" style="margin-top:40px">${E(msg)}</p></div>`;
+function fly(ref) {
+  flyRef = ref;
+  const box = $("fly");
+  if (!ref) { box.classList.remove("open"); return; }
+  const s = VN.snap, b = $("flyBody"), keep = box.scrollTop;
+  let html = "";
+  if (ref.t === "device") { const d = s.byIp[ref.id]; html = d ? VN.deviceDetail(d, s) : gone("This device is no longer in the device list."); }
+  if (ref.t === "process") { const p = VN.processes(s).find(p => p.name === ref.id); html = p ? VN.processDetail(p, s) : gone(`${ref.id} has no open sockets right now.`); }
+  if (ref.t === "remote") { const r = s.remotes.find(r => r.ip === ref.id); html = r ? VN.remoteDetail(r, s) : gone(`No open connections to ${ref.id} right now.`); }
+  if (ref.t === "port") html = VN.portDetail(ref.id, s);
+  if (ref.t === "pihole") html = VN.piholeDetail(s);
+  if (ref.t === "event") { const e = evById(ref.id); html = e ? eventDetail(e) : gone("This event is no longer in the log."); }
+  b.innerHTML = html;
+  VN.bindActions(b);
+  box.classList.add("open");
+  box.scrollTop = keep;
+}
+$("flyX").onclick = () => fly(null);
+
+const who = (ic, a, b, extra = "") => `<div class="who"><div class="ic">${I(ic, 16)}</div><div><b>${E(a)}</b>${extra}<span class="dim">${E(b || "")}</span></div></div>`;
+const seg = (name, items, isOn) => `<div class="seg" data-seg="${name}">${items.map(([k, label, c]) =>
+  `<button data-v="${k}" class="${isOn(k) ? "on" : ""}">${label}${c !== undefined ? `<span class="c">${c}</span>` : ""}</button>`).join("")}</div>`;
+const filterInput = (id, ph) => `<input data-f="${id}" placeholder="${ph}" value="${E(filt[id])}" autocomplete="off" spellcheck="false">`;
+function bindFilter(root, id) {
+  const inp = root.querySelector(`[data-f="${id}"]`);
+  inp.oninput = () => { filt[id] = inp.value; render(VN.snap); };
+}
+const hit = (q, ...xs) => !q || xs.join(" ").toLowerCase().includes(q.toLowerCase());
+const risky = d => (d.findings || []).some(f => f.severity === "high" || f.severity === "medium");
+
+// ---------- throughput chart ----------
+function niceMax(v) { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); }
+
+function drawChart() {
+  const box = $("chart");
+  if (!box) return;
+  const now = Date.now() / 1000;
+  const pts = H.series.filter(p => p.t >= now - range * 60);
+  const last = pts[pts.length - 1];
+  $("chartNow").innerHTML = last ? `<span><i style="background:var(--vn-accent)"></i>in <b>${VN.fmtRate(last.recv_bps)}</b></span>
+    <span><i style="background:var(--ok)"></i>out <b>${VN.fmtRate(last.sent_bps)}</b></span>
+    <span><i style="background:var(--vn-medium)"></i>connections <b>${last.conns}</b></span>` : "";
+  if (pts.length < 2) { box.innerHTML = `<div class="chart-empty">Collecting samples. The chart fills in every 3 seconds.</div>`; chart = null; return; }
+  const w = Math.max(300, box.clientWidth), h = box.clientHeight || 200;
+  const maxR = niceMax(Math.max(1024, ...pts.map(p => Math.max(p.recv_bps, p.sent_bps))));
+  const yLabel = "out " + VN.fmtRate(maxR);
+  const L = Math.max(56, Math.ceil(14 + 5.6 * yLabel.length)), R = 34, T = 10, B = 22, pw = w - L - R, ph = h - T - B, mid = T + ph / 2, half = ph / 2;
+  const t0 = pts[0].t, t1 = Math.max(last.t, t0 + 1);
+  const maxC = niceMax(Math.max(5, ...pts.map(p => p.conns)));
+  const x = t => L + (t - t0) / (t1 - t0) * pw;
+  const yR = v => mid - v / maxR * half, yS = v => mid + v / maxR * half, yC = v => T + (1 - v / maxC) * ph;
+  const f = n => n.toFixed(1);
+  const line = fy => pts.map((p, i) => `${i ? "L" : "M"}${f(x(p.t))},${f(fy(p))}`).join("");
+  const area = fy => `M${f(x(t0))},${mid}` + pts.map(p => `L${f(x(p.t))},${f(fy(p))}`).join("") + `L${f(x(last.t))},${mid}Z`;
+  const span = t1 - t0, step = [15, 30, 60, 120, 300, 600, 900, 1800].find(s => span / s <= 6) || 1800;
+  const ticks = [];
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) ticks.push(t);
+  box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Network throughput and connection count over time">
+    <line class="gl" x1="${L}" x2="${L + pw}" y1="${T}" y2="${T}"/><line class="gl" x1="${L}" x2="${L + pw}" y1="${T + ph}" y2="${T + ph}"/>
+    <line class="gl mid" x1="${L}" x2="${L + pw}" y1="${mid}" y2="${mid}"/>
+    ${ticks.map(t => `<line class="gl" x1="${f(x(t))}" x2="${f(x(t))}" y1="${T}" y2="${T + ph}" stroke-dasharray="2 4"/><text x="${f(x(t))}" y="${h - 6}" text-anchor="middle">${clock(t, step < 60)}</text>`).join("")}
+    <path class="a-recv" d="${area(p => yR(p.recv_bps))}"/><path class="l-recv" d="${line(p => yR(p.recv_bps))}"/>
+    <path class="a-sent" d="${area(p => yS(p.sent_bps))}"/><path class="l-sent" d="${line(p => yS(p.sent_bps))}"/>
+    <path class="l-conn" d="${line(p => yC(p.conns))}"/>
+    <text x="${L - 8}" y="${T + 9}" text-anchor="end">in ${VN.fmtRate(maxR)}</text>
+    <text x="${L - 8}" y="${mid + 3}" text-anchor="end">0</text>
+    <text x="${L - 8}" y="${T + ph - 2}" text-anchor="end">${yLabel}</text>
+    <text x="${L + pw + 6}" y="${T + 9}">${maxC}</text><text x="${L + pw + 6}" y="${T + ph - 2}">0</text>
+    <g class="hov" style="display:none"><line y1="${T}" y2="${T + ph}"/><circle r="3.5" fill="var(--vn-accent)"/><circle r="3.5" fill="var(--ok)"/><circle r="3.5" fill="var(--vn-medium)"/></g>
+    <rect class="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>
+  </svg><div class="readout" hidden></div>`;
+  chart = { pts, x, yR, yS, yC, L, pw, w };
+  const hitEl = box.querySelector(".hit");
+  hitEl.onmousemove = e => { hoverX = e.clientX - box.getBoundingClientRect().left; showHover(); };
+  hitEl.onmouseleave = () => { hoverX = null; showHover(); };
+  showHover();
+}
+
+function showHover() {
+  const box = $("chart");
+  if (!chart || !box) return;
+  const g = box.querySelector(".hov"), ro = box.querySelector(".readout");
+  if (hoverX == null) { g.style.display = "none"; ro.hidden = true; return; }
+  const { pts, x, yR, yS, yC } = chart;
+  let best = pts[0];
+  for (const p of pts) if (Math.abs(x(p.t) - hoverX) < Math.abs(x(best.t) - hoverX)) best = p;
+  const px = x(best.t);
+  g.style.display = "";
+  const [ln, cR, cS, cC] = g.children;
+  ln.setAttribute("x1", px); ln.setAttribute("x2", px);
+  [[cR, yR(best.recv_bps)], [cS, yS(best.sent_bps)], [cC, yC(best.conns)]].forEach(([c, y]) => { c.setAttribute("cx", px); c.setAttribute("cy", y); });
+  ro.hidden = false;
+  ro.innerHTML = `<b>${clock(best.t)}</b><br><span class="k" style="background:var(--vn-accent)"></span>in <b>${VN.fmtRate(best.recv_bps)}</b><br>
+    <span class="k" style="background:var(--ok)"></span>out <b>${VN.fmtRate(best.sent_bps)}</b><br>
+    <span class="k" style="background:var(--vn-medium)"></span><b>${best.conns}</b> connections · ${best.remotes} internet hosts`;
+  const rw = ro.offsetWidth;
+  ro.style.left = (px + 14 + rw > chart.w ? px - 14 - rw : px + 14) + "px";
+}
+
+function drawRecent() {
+  const box = $("recent");
+  if (!box) return;
+  const now = Date.now() / 1000;
+  const recentConns = H.events.filter(e => e.t > now - 300 && e.type.startsWith("conn"));
+  const opened = recentConns.filter(e => e.type === "conn_open").length, closed = recentConns.length - opened;
+  const notable = H.events.filter(e => !e.type.startsWith("conn")).slice(-7).reverse();
+  box.innerHTML = `<p class="vn-muted" style="margin:0 0 6px">Last 5 minutes: ${opened} connection${opened === 1 ? "" : "s"} opened, ${closed} closed.</p>` +
+    (notable.length ? notable.map(evRow).join("") : `<p class="vn-muted">No device, port or scan changes since the app started.</p>`);
+  bindEvents(box);
+}
+
+// ---------- panes ----------
+function overview(s) {
+  const st = VN.stats(s), pi = s.pihole?.summary;
+  const self = s.devices.find(d => d.is_self), gw = s.devices.find(d => d.is_gateway);
+  const others = s.devices.filter(d => !d.is_self && !d.is_gateway);
+  const fresh = s.devices.filter(d => d.is_new).length, off = s.devices.filter(d => d.online === false).length;
+  const node = (d, ic) => `<div class="node ${d.online === false ? "off" : ""}" data-ip="${E(d.ip)}" title="${E(d.display_name)}${d.online === false ? " (offline)" : d.is_new ? " (new)" : ""}"><div class="ic ${risky(d) ? "f" : ""} ${d.is_new ? "new" : ""}">${I(ic || d.kind, 20)}</div><span>${E(d.display_name)}</span></div>`;
+  const procs = VN.processes(s).filter(p => p.remotes.length).sort((a, b) => b.connections.length - a.connections.length).slice(0, 8);
+  const maxc = Math.max(1, ...procs.map(p => p.connections.length));
+  $("p-overview").innerHTML = `
+    <div class="kpis">
+      <div class="kpi" data-go="devices"><span>Devices</span><b>${st.devices}</b><small>${fresh || off ? `${fresh} new · ${off} offline` : `${others.filter(d => d.mac_random).length} with private MACs`}</small></div>
+      <div class="kpi" data-go="ports"><span>Listening ports</span><b>${st.listening}</b><small>on this computer</small></div>
+      <div class="kpi ${st.exposed ? "warn" : "good"}" data-go="ports"><span>Reachable from LAN</span><b>${st.exposed}</b><small>TCP ports bound to all interfaces</small></div>
+      <div class="kpi" data-go="conns"><span>Live connections</span><b>${st.connections}</b><small>${st.remotes} internet hosts</small></div>
+      <div class="kpi ${st.high ? "bad" : st.medium ? "warn" : "good"}" data-go="findings"><span>Findings</span><b>${st.high + st.medium}</b><small>${st.high} high · ${st.medium} medium · ${st.low} low</small></div>
+      <div class="kpi" data-go="dns"><span>DNS blocked</span><b>${pi ? pi.percent_blocked + "%" : "n/a"}</b><small>${pi ? pi.total.toLocaleString() + " queries today" : "Pi-hole not connected"}</small></div>
+    </div>
+    <div class="card mb"><h2><span>Throughput</span><span class="legend-inline" id="chartNow"></span>
+      ${seg("range", [[5, "5 min"], [15, "15 min"], [60, "1 hour"]], k => k === range)}</h2><div class="chart" id="chart"></div></div>
+    <div class="card mb"><h2>Topology <a data-go="devices">all devices →</a></h2>
+      <div class="strip">${self ? node(self, "this") : ""}<div class="wire"></div>${gw ? node(gw, "router") : ""}<div class="wire"></div>
+        <div class="node" data-go="conns"><div class="ic">${I("globe", 20)}</div>Internet</div></div>
+      <div class="lane" style="margin-top:8px">${others.map(d => node(d)).join("")}</div></div>
+    <div class="grid">
+      <div class="card"><h2>Recent activity <a data-go="activity">full log →</a></h2><div id="recent"></div></div>
+      <div class="card"><h2>Top findings <a data-go="findings">all →</a></h2>${findingItems(s, s.findings.filter(f => f.severity !== "info").slice(0, 6))}</div>
+      <div class="card"><h2>Busiest apps <a data-go="conns">connections →</a></h2>
+        ${procs.map(p => `<div class="vn-bar" data-proc="${E(p.name)}" style="cursor:pointer"><i style="width:${100 * p.connections.length / maxc}%"></i><span>${E(p.name)}</span><b>${p.connections.length} · ${p.remotes.length} hosts</b></div>`).join("") || `<p class="vn-muted">No connections visible.</p>`}</div>
+      <div class="card"><h2>What is happening</h2><ul class="narr">${VN.narrate(s).map(l => `<li>${l}</li>`).join("")}</ul></div>
+      <div class="card"><h2>DNS <a data-go="dns">details →</a></h2>${pi ? `${(s.pihole.top_blocked || []).slice(0, 6).map(d => `<div class="vn-dns blocked"><span>${E(d.domain)}</span><b>${d.count.toLocaleString()}</b></div>`).join("")}` : `<p class="vn-muted">Connect a Pi-hole to see every domain each device looks up.</p><button class="btn" data-pi>Connect Pi-hole</button>`}</div>
+    </div>`;
+  const root = $("p-overview");
+  root.querySelectorAll("[data-go]").forEach(el => el.onclick = () => go(el.dataset.go));
+  root.querySelectorAll(".node[data-ip]").forEach(el => el.onclick = () => fly({ t: "device", id: el.dataset.ip }));
+  root.querySelectorAll("[data-proc]").forEach(el => el.onclick = () => fly({ t: "process", id: el.dataset.proc }));
+  root.querySelectorAll("[data-pi]").forEach(el => el.onclick = VN.piholeDialog);
+  root.querySelectorAll('[data-seg="range"] button').forEach(b => b.onclick = () => {
+    range = +b.dataset.v;
+    root.querySelectorAll('[data-seg="range"] button').forEach(x => x.classList.toggle("on", x === b));
+    drawChart();
+  });
+  bindFindings(root);
+  drawChart();
+  drawRecent();
+}
+
+function activity(s) {
+  const counts = Object.fromEntries(EV_GROUPS.map(([g]) => [g, 0]));
+  H.events.forEach(e => counts[evMeta(e)[1]]++);
+  const all = H.events.filter(e => evOn.has(evMeta(e)[1]) && hit(filt.activity, e.text, e.process, e.ip, e.host, evMeta(e)[0]));
+  const shown = all.slice(-500).reverse();
+  const orgOrApp = e => e.type.startsWith("conn") ? VN.orgOf({ ip: e.ip, host: e.host, scope: e.scope }) : e.type.startsWith("listen") ? (e.exposed ? "reachable from network" : "this computer only") : "";
+  $("p-activity").innerHTML = `<div class="card">
+    <div class="filters">${filterInput("activity", "Search events: app, host, IP…")}
+      <div class="seg" data-seg="evtype">${EV_GROUPS.map(([g, label]) => `<button data-v="${g}" class="${evOn.has(g) ? "on" : ""}" aria-pressed="${evOn.has(g)}">${label}<span class="c">${counts[g]}</span></button>`).join("")}</div>
+      <span class="grow"></span><span class="vn-muted">${all.length > 500 ? `Newest 500 of ${all.length.toLocaleString()}` : `${all.length.toLocaleString()} event${all.length === 1 ? "" : "s"}`}</span></div>
+    ${shown.length ? `<div class="tablewrap" data-scroll="activity"><table><thead><tr><th class="ns">Time</th><th class="ns">Type</th><th class="ns">Event</th><th class="ns">Where</th></tr></thead><tbody>
+      ${shown.map(e => { const [label, , cls] = evMeta(e); return `<tr class="row" data-ev="${e.id}"><td class="mono">${clock(e.t)}</td><td><span class="badge ${cls}">${E(label)}</span></td><td>${E(e.text)}</td><td class="vn-muted">${E(orgOrApp(e))}</td></tr>`; }).join("")}
+    </tbody></table></div>` : `<p class="vn-muted">${H.events.length ? "No events match these filters." : "Nothing has changed yet. Events appear here as connections open and close, ports start listening, and devices join or leave."}</p>`}
+    <p class="vn-muted" style="margin:10px 0 0">The server samples every 3 seconds and keeps the last hour. Click an event to open what it refers to.</p></div>`;
+  const root = $("p-activity");
+  bindFilter(root, "activity");
+  root.querySelectorAll('[data-seg="evtype"] button').forEach(b => b.onclick = () => { evOn.has(b.dataset.v) ? evOn.delete(b.dataset.v) : evOn.add(b.dataset.v); render(VN.snap); });
+  bindEvents(root);
+}
+
+function devices(s) {
+  const present = new Set(s.devices.map(d => d.ip));
+  [...sel].forEach(ip => present.has(ip) || sel.delete(ip));
+  const Q = {
+    all: () => true, new: d => d.is_new, offline: d => d.online === false, risky,
+    unscanned: d => !d.scanned && !d.is_self,
+  };
+  const qc = Object.fromEntries(Object.entries(Q).map(([k, f]) => [k, s.devices.filter(f).length]));
+  const cols = [
+    { k: "sel", ns: true, h: "", r: d => `<input type="checkbox" data-sel="${E(d.ip)}" ${sel.has(d.ip) ? "checked" : ""} aria-label="Select ${E(d.display_name)}">` },
+    { k: "display_name", h: "Device", r: d => who(d.kind, d.display_name, d.kind_label, d.is_new ? `<span class="badge new">NEW</span>` : "") },
+    { k: "status", h: "Status", v: d => d.online === false ? 1 : 0, r: d => d.online === false
+      ? `<span class="st off"><i></i>offline</span><span class="dim">seen ${E(VN.ago(d.last_seen))}</span>`
+      : `<span class="st"><i></i>online</span>${d.rtt_ms ? `<span class="dim">${d.rtt_ms} ms</span>` : ""}` },
+    { k: "ip", h: "IP", cls: "mono", v: d => d.ip.split(".").map(n => n.padStart(3, "0")).join("."), def: true,
+      r: d => `${E(d.ip)}${d.previous_ips?.length ? `<span class="dim">was ${E(d.previous_ips.join(", "))}</span>` : ""}` },
+    { k: "mac", h: "MAC / vendor", r: d => `<span class="mono">${E(d.mac || "unknown")}</span><span class="dim">${E(d.vendor || (d.mac_random ? "private address" : "unknown vendor"))}</span>` },
+    { k: "ports", h: "Open ports", v: d => (d.open_ports || []).length, r: d => d.scanned ? `<div class="vn-chips" style="margin:0">${(d.open_ports || []).slice(0, 6).map(p => VN.portChip(p)).join("")}${(d.open_ports || []).length > 6 ? `<span class="badge">+${d.open_ports.length - 6}</span>` : ""}${(d.open_ports || []).length ? "" : `<span class="dim">none open</span>`}</div>` : `<span class="badge">not scanned</span>` },
+    { k: "dns", h: "DNS queries", v: d => d.pihole_queries || 0, r: d => d.pihole_queries ? d.pihole_queries.toLocaleString() : `<span class="dim">none</span>` },
+    { k: "risk", h: "Risk", v: d => -(d.findings || []).reduce((t, f) => t + ({ high: 100, medium: 10, low: 1 }[f.severity] || 0), 0), r: d => { const fs = d.findings || [], h = fs.filter(f => f.severity === "high").length, m = fs.filter(f => f.severity === "medium").length; return (h ? `<span class="badge high">${h} high</span> ` : "") + (m ? `<span class="badge medium">${m} med</span>` : "") || `<span class="dim">none</span>`; } },
+  ];
+  const rows = sortRows("devices", s.devices.filter(Q[devQuick]).filter(d => hit(filt.devices, d.display_name, d.ip, d.vendor, d.kind_label, d.mac, (d.services || []).join(" "))), cols);
+  const allSel = rows.length > 0 && rows.every(d => sel.has(d.ip));
+  cols[0].h = `<input type="checkbox" data-selall ${allSel ? "checked" : ""} aria-label="Select all shown">`;
+  const newbar = qc.new ? `<div class="bar newbar">${I("router", 16)}<span class="msg"><b>${qc.new} device${qc.new === 1 ? "" : "s"}</b> joined since your baseline. Check ${qc.new === 1 ? "it" : "them"}, then mark as known so only future arrivals stand out.</span>
+    ${devQuick !== "new" ? `<button class="btn sm" data-q="new">Show new</button>` : ""}<button class="btn sm primary" data-ackall>Mark all as known</button></div>` : "";
+  const selbar = sel.size ? `<div class="bar selbar"><b>${sel.size} selected</b><span class="grow"></span>
+    <button class="btn sm primary" data-scansel>Scan selected</button><button class="btn sm" data-acksel>Mark as known</button><button class="btn sm" data-clearsel>Clear</button></div>` : "";
+  $("p-devices").innerHTML = `<div class="card">${newbar}
+    <div class="filters">${filterInput("devices", "Filter by name, IP, vendor, type, service…")}
+      ${seg("quick", [["all", "All", qc.all], ["new", "New", qc.new], ["offline", "Offline", qc.offline], ["risky", "Risky", qc.risky], ["unscanned", "Not scanned", qc.unscanned]], k => k === devQuick)}</div>
+    ${selbar}${rows.length ? table("devices", rows, cols, d => (d.online === false ? "off " : "") + (sel.has(d.ip) ? "sel" : "")) : `<p class="vn-muted">No devices match.</p>`}</div>`;
+  const root = $("p-devices");
+  bindFilter(root, "devices");
+  root.querySelectorAll('[data-seg="quick"] button, [data-q]').forEach(b => b.onclick = () => { devQuick = b.dataset.v || b.dataset.q; render(VN.snap); });
+  root.querySelectorAll("[data-sel]").forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.sel) : sel.delete(c.dataset.sel); render(VN.snap); });
+  const sa = root.querySelector("[data-selall]");
+  if (sa) sa.onchange = () => { rows.forEach(d => sa.checked ? sel.add(d.ip) : sel.delete(d.ip)); render(VN.snap); };
+  const btn = (q, fn) => { const b = root.querySelector(q); if (b) b.onclick = fn; };
+  btn("[data-ackall]", () => VN.ack().then(() => toast("All devices marked as known.")));
+  btn("[data-acksel]", () => VN.ack([...sel]).then(() => { toast(`${sel.size} device${sel.size === 1 ? "" : "s"} marked as known.`); sel.clear(); }));
+  btn("[data-clearsel]", () => { sel.clear(); render(VN.snap); });
+  btn("[data-scansel]", () => startScan([...sel]));
+  if (rows.length) wireTable(root, "devices", rows, cols, d => fly({ t: "device", id: d.ip }));
+}
+
+async function startScan(targets) {
+  const r = await VN.api("/api/scan", targets ? { targets } : {});
+  if (r.demo) toast("Demo data: port scans are turned off.");
+  else if (r.started) toast(targets ? `Scanning ${targets.length} device${targets.length === 1 ? "" : "s"}. Results appear as each finishes.` : "Scanning every device.");
+  else toast("A scan is already running.");
+  VN.refresh();
+}
+
+function ports(s) {
+  const cols = [
+    { k: "port", h: "Port", cls: "mono", def: true, r: l => VN.portChip(l) },
+    { k: "proto", h: "Proto", cls: "mono", r: l => l.proto.toUpperCase() },
+    { k: "process", h: "Program", r: l => who("process", l.process, `PID ${l.pid} · ${l.user || ""}`) },
+    { k: "ip", h: "Bound to", cls: "mono" },
+    { k: "exposed", h: "Reach", v: l => !l.exposed, r: l => l.exposed ? `<span class="badge ex">network</span>` : `<span class="badge loc">this computer</span>` },
+    { k: "about", h: "What it is", v: l => l.info.name, r: l => `<span class="dim" style="font-size:12px">${E(l.info.about)}</span>` },
+  ];
+  const rows = sortRows("ports", s.listening.filter(l => (!portsNet || l.exposed) && hit(filt.ports, l.port, l.process, l.info.name, l.ip, l.proto)), cols);
+  const warn = s.visibility.complete ? "" : `<div class="banner">${s.visibility.hidden_processes} processes owned by other users are not visible. Start the app with <span class="mono">sudo python3 run.py</span> to include system services.</div>`;
+  $("p-ports").innerHTML = `${warn}<div class="card"><div class="filters">${filterInput("ports", "Filter by port, program, service…")}
+    <label><input type="checkbox" data-pnet ${portsNet ? "checked" : ""}>Reachable from the network only</label></div>
+    ${rows.length ? table("ports", rows, cols) : `<p class="vn-muted">No listening ports match.</p>`}${VN.learnBlock("LISTEN")}</div>`;
+  const root = $("p-ports");
+  bindFilter(root, "ports");
+  root.querySelector("[data-pnet]").onchange = e => { portsNet = e.target.checked; render(VN.snap); };
+  if (rows.length) wireTable(root, "ports", rows, cols, l => fly({ t: "process", id: l.process }));
+}
+
+function conns(s) {
+  const cols = [
+    { k: "host", h: "Remote host", r: r => who(r.scope === "public" ? "globe" : "router", VN.remoteLabel(r), r.ip), v: r => VN.remoteLabel(r) },
+    { k: "org", h: "Organisation", v: r => VN.orgOf(r), r: r => E(VN.orgOf(r)) },
+    { k: "ports", h: "Ports", v: r => r.ports[0], r: r => `<div class="vn-chips" style="margin:0">${r.ports.map(p => VN.portChip({ port: p })).join("")}</div>` },
+    { k: "processes", h: "Apps", v: r => r.processes.join(), r: r => E(r.processes.join(", ")) },
+    { k: "count", h: "Conns", def: true, v: r => -r.count, r: r => r.count },
+    { k: "scope", h: "Scope", r: r => `<span class="badge">${E(r.scope)}</span>` },
+  ];
+  const rows = sortRows("conns", s.remotes.filter(r => hit(filt.conns, r.ip, r.host, VN.orgOf(r), r.processes.join(" "), r.ports.join(" "))), cols);
+  $("p-conns").innerHTML = `<div class="card"><div class="filters">${filterInput("conns", "Filter by host, organisation, app, port…")}</div>
+    ${rows.length ? table("conns", rows, cols) : `<p class="vn-muted">No connections match.</p>`}</div>`;
+  const root = $("p-conns");
+  bindFilter(root, "conns");
+  if (rows.length) wireTable(root, "conns", rows, cols, r => fly({ t: "remote", id: r.ip }));
+}
+
+function dns(s) {
+  if (!s.pihole) { $("p-dns").innerHTML = `<div class="card">${VN.piholeDetail(s)}</div>`; VN.bindActions($("p-dns")); return; }
+  const name = x => s.byIp[x.client]?.display_name || x.client_name || x.client;
+  const q = s.pihole.queries.filter(x => (!dnsBlocked || x.blocked) && hit(filt.dns, x.domain, name(x), x.client)).slice(0, 300);
+  $("p-dns").innerHTML = `<div class="grid"><div class="card">${VN.piholeDetail(s)}</div>
+    <div class="card"><h2>Recent lookups</h2>
+    <div class="filters">${filterInput("dns", "Filter by domain or device…")}<label><input type="checkbox" data-blk ${dnsBlocked ? "checked" : ""}>Blocked only</label></div>
+    <div class="tablewrap" data-scroll="dns"><table><thead><tr><th class="ns">Time</th><th class="ns">Device</th><th class="ns">Domain</th><th class="ns">Result</th></tr></thead><tbody>
+    ${q.map(x => `<tr class="row" data-ip="${E(x.client)}"><td class="mono">${clock(x.time)}</td><td>${E(name(x))}</td><td class="mono">${E(x.domain)}</td><td>${x.blocked ? `<span class="badge high">blocked</span>` : `<span class="badge">${E((x.status || "").toLowerCase())}</span>`}</td></tr>`).join("")}
+    </tbody></table></div>${q.length ? "" : `<p class="vn-muted">No lookups match.</p>`}</div></div>`;
+  const root = $("p-dns");
+  VN.bindActions(root);
+  bindFilter(root, "dns");
+  root.querySelector("[data-blk]").onchange = e => { dnsBlocked = e.target.checked; render(VN.snap); };
+  root.querySelectorAll("tr[data-ip]").forEach(tr => tr.onclick = () => s.byIp[tr.dataset.ip] && fly({ t: "device", id: tr.dataset.ip }));
+}
+
+function findingTarget(s, f) { return f.ip === "this" ? s.devices.find(d => d.is_self)?.ip : f.ip; }
+function findingItems(s, list) {
+  if (!list.length) return `<p class="vn-muted">No issues found.</p>`;
+  return list.map(f => { const ip = findingTarget(s, f); return `<div class="vn-finding sev-${f.severity} ${ip && s.byIp[ip] ? "click" : ""}" data-fip="${E(ip || "")}"><span class="vn-sev">${VN.SEV[f.severity]}</span><div><b>${E(f.title)}</b><p>${E(f.detail)}</p></div></div>`; }).join("");
+}
+function bindFindings(root) {
+  root.querySelectorAll(".vn-finding.click").forEach(el => el.onclick = () => fly({ t: "device", id: el.dataset.fip }));
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function csvCell(v) {
+  let t = String(v ?? "");
+  // Device names come from the network (mDNS, UPnP); a leading = + - @ would run as a formula in a spreadsheet.
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+function exportFindings(kind) {
+  const s = VN.snap, list = s.findings.filter(f => sevOn.has(f.severity));
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const cols = ["severity", "title", "detail", "device", "ip", "port"];
+  if (kind === "json") download(`visualnetwork-findings-${stamp}.json`, JSON.stringify({ exported: new Date().toISOString(), host: s.host.hostname, network: s.host.primary?.cidr, findings: list.map(f => Object.fromEntries(cols.map(c => [c, f[c] ?? null]))) }, null, 2), "application/json");
+  else download(`visualnetwork-findings-${stamp}.csv`, [cols.join(","), ...list.map(f => cols.map(c => csvCell(f[c])).join(","))].join("\r\n") + "\r\n", "text/csv");
+  toast(`Exported ${list.length} finding${list.length === 1 ? "" : "s"} as ${kind.toUpperCase()}.`);
+}
+
+function findings(s) {
+  const counts = { high: 0, medium: 0, low: 0, info: 0 };
+  s.findings.forEach(f => counts[f.severity]++);
+  const groups = { high: [], medium: [], low: [], info: [] };
+  s.findings.filter(f => sevOn.has(f.severity)).forEach(f => groups[f.severity]?.push(f));
+  const n = Object.values(groups).reduce((t, l) => t + l.length, 0);
+  $("p-findings").innerHTML = `<div class="card mb"><div class="filters" style="margin:0">
+      <div class="seg" data-seg="sev">${Object.keys(counts).map(k => `<button data-v="${k}" class="${sevOn.has(k) ? "on" : ""}" aria-pressed="${sevOn.has(k)}">${VN.SEV[k]}<span class="c">${counts[k]}</span></button>`).join("")}</div>
+      <span class="grow"></span><span class="vn-muted">${n} shown</span>
+      <button class="btn sm" data-exp="csv" ${n ? "" : "disabled"}>Export CSV</button><button class="btn sm" data-exp="json" ${n ? "" : "disabled"}>Export JSON</button></div></div>
+    <div class="grid">${Object.entries(groups).filter(([, l]) => l.length).map(([k, l]) => `<div class="card"><h2>${VN.SEV[k]} (${l.length})</h2>${findingItems(s, l)}</div>`).join("") || `<div class="card"><p>${s.findings.length ? "No findings at the selected severities." : "No findings. Run a port scan to check your devices."}</p></div>`}</div>
+    <p class="vn-muted" style="margin-top:14px">Findings come from open ports, service banners and HTTP headers. Install nmap to add CVE lookups for detected software versions. Exports include only the severities selected above.</p>`;
+  const root = $("p-findings");
+  root.querySelectorAll('[data-seg="sev"] button').forEach(b => b.onclick = () => { sevOn.has(b.dataset.v) ? sevOn.delete(b.dataset.v) : sevOn.add(b.dataset.v); render(VN.snap); });
+  root.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => exportFindings(b.dataset.exp));
+  bindFindings(root);
+}
+
+function learn(s) {
+  const L = VN.learn;
+  const ports = Object.entries(L.ports).sort((a, b) => b[1].risk - a[1].risk || a[0] - b[0]);
+  $("p-learn").innerHTML = `<h2 style="font-size:15px">Concepts</h2><div class="learn-grid">${Object.entries(L.glossary).map(([k, v]) => `<div class="card"><b>${E(k.replace("_", " "))}</b><p>${E(v)}</p></div>`).join("")}</div>
+    <h2 style="font-size:15px;margin-top:24px">Ports, riskiest first</h2><div class="learn-grid">${ports.map(([p, v]) => `<div class="card" data-port="${p}" style="cursor:pointer">${VN.portChip({ port: +p, info: v })}<p>${E(v.about)}</p></div>`).join("")}</div>`;
+  $("p-learn").querySelectorAll("[data-port]").forEach(el => el.onclick = () => fly({ t: "port", id: +el.dataset.port }));
+}
+
+const PANES = { overview, activity, devices, ports, conns, dns, findings, learn };
+
+function render(s) {
+  if (!s) return;
+  const keep = capture(), same = lastTab === tab;
+  lastTab = tab;
+  nav(s);
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + tab));
+  $("title").innerHTML = `${TABS.find(t => t[0] === tab)[1]}<span class="sub">${E(s.host.hostname)}${s.config.demo ? " · demo data" : ""}</span>`;
+  PANES[tab](s);
+  if (same) restore(keep); else scrollTo(0, 0);
+  const j = Object.values(s.jobs).find(j => j.state === "running");
+  $("job").textContent = VN.jobText(s); $("prog").hidden = !j; if (j) $("prog").firstChild.style.width = j.pct + "%";
+  const b = [];
+  if (s.discovery_note) b.push(s.discovery_note);
+  if (s.pihole_error) b.push("Pi-hole: " + s.pihole_error);
+  $("banners").innerHTML = b.map(x => `<div class="banner">${E(x)}</div>`).join("");
+  if (flyRef && $("fly").classList.contains("open")) fly(flyRef);
+}
+
+$("bDisc").onclick = async () => {
+  const r = await VN.api("/api/discover", {});
+  toast(r.demo ? "Demo data: discovery is turned off." : r.started ? "Discovery started. Devices appear as they answer." : "Discovery is already running.");
+  VN.refresh();
+};
+$("bScan").onclick = () => startScan();
+$("bPi").onclick = () => fly({ t: "pihole" });
+$("bTheme").onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("vn-console-theme", r.dataset.theme); } catch {}
+  if (tab === "overview") drawChart();
+};
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (TAB_IDS.includes(t) && t !== tab) { tab = t; render(VN.snap); } });
+addEventListener("resize", () => { if (tab === "overview") drawChart(); });
+addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if ($("fly").classList.contains("open")) { fly(null); return; }
+    if (document.activeElement?.dataset?.f) document.activeElement.blur();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (e.key === "/") {
+    const f = document.querySelector(".pane.on [data-f]");
+    if (f) { e.preventDefault(); f.focus(); f.select(); }
+  } else if (/^[1-8]$/.test(e.key)) {
+    go(TAB_IDS[+e.key - 1]);
+  }
+});
+VN.start(render);
+</script>
+</body>
+</html>

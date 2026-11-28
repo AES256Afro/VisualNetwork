@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Flow</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --display: "Avenir Next", Avenir, "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #f6f6f9; --ink: #1d1f2c; --vn-bg: var(--bg); --vn-panel: #ffffff; --vn-fg: var(--ink); --vn-muted: #6b6f82;
+    --vn-line: #e3e4ec; --vn-inset: #f0f1f6; --vn-accent: #5a48e0; --vn-on-accent: #fff;
+    --vn-high: #d9374f; --vn-medium: #e0950f; --vn-low: #3f7ad6; --ok: #1f9e74; --other: #a9acbb; --node: #2b2e3f;
+    --c0: #6c4ee6; --c1: #00989a; --c2: #ef6a2c; --c3: #2f78e4; --c4: #d63d86; --c5: #2fa765; --c6: #c49a0a; --c7: #8a52b0; --c8: #4a6890; --c9: #c2483f;
+    --seg-op: .42;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #121319; --ink: #e9eaf3; --vn-panel: #1b1c25; --vn-muted: #9497aa; --vn-line: #2a2c39; --vn-inset: #23242f;
+    --vn-accent: #9b8cff; --vn-on-accent: #120d2b; --vn-high: #ff6178; --vn-medium: #f4b23e; --vn-low: #78a6ff; --ok: #3fcf9b; --other: #5d6072; --node: #d9dbe8;
+    --c0: #9b85ff; --c1: #2fc9c6; --c2: #ff8f57; --c3: #64a2ff; --c4: #ff6faf; --c5: #5ad38f; --c6: #e8c13e; --c7: #c08ae6; --c8: #8aa6cf; --c9: #ff7a6e;
+    --seg-op: .5; } }
+  :root[data-theme="dark"] {
+    --bg: #121319; --ink: #e9eaf3; --vn-panel: #1b1c25; --vn-muted: #9497aa; --vn-line: #2a2c39; --vn-inset: #23242f;
+    --vn-accent: #9b8cff; --vn-on-accent: #120d2b; --vn-high: #ff6178; --vn-medium: #f4b23e; --vn-low: #78a6ff; --ok: #3fcf9b; --other: #5d6072; --node: #d9dbe8;
+    --c0: #9b85ff; --c1: #2fc9c6; --c2: #ff8f57; --c3: #64a2ff; --c4: #ff6faf; --c5: #5ad38f; --c6: #e8c13e; --c7: #c08ae6; --c8: #8aa6cf; --c9: #ff7a6e;
+    --seg-op: .5; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--display); }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 22px 28px 40px; }
+  header.top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .brand svg { flex: none; }
+  .brand h1 { margin: 0; font: 800 26px/1 var(--display); letter-spacing: -.02em; }
+  .brand p { margin: 3px 0 0; font-size: 12px; color: var(--vn-muted); }
+  nav.views { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--vn-inset); flex-wrap: wrap; }
+  nav.views a { padding: 5px 11px; border-radius: 7px; color: var(--vn-muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+  nav.views a:hover { color: var(--ink); }
+  nav.views a[aria-current] { background: var(--vn-panel); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+  .job { font: 12px var(--mono); color: var(--vn-accent); }
+  .controls { display: flex; align-items: center; gap: 14px; margin: 22px 0 6px; flex-wrap: wrap; }
+  .segc { display: inline-flex; border: 1px solid var(--vn-line); border-radius: 999px; padding: 3px; background: var(--vn-panel); }
+  .segc button { border: 0; background: none; color: var(--vn-muted); padding: 7px 16px; border-radius: 999px; font: 700 13px var(--display); }
+  .segc button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vn-muted); }
+  .ctl select, .btn { font: 600 13px var(--display); color: var(--ink); background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 8px; padding: 6px 10px; }
+  .btn:hover:not(:disabled) { border-color: var(--vn-accent); }
+  .btn.primary { background: var(--vn-accent); border-color: var(--vn-accent); color: var(--vn-on-accent); }
+  .summary { display: flex; gap: 22px; margin-left: auto; flex-wrap: wrap; }
+  .summary div { display: flex; flex-direction: column; }
+  .summary b { font: 700 22px/1.1 var(--mono); letter-spacing: -.03em; }
+  .summary span { font-size: 11px; color: var(--vn-muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+  .summary .hot b { color: var(--vn-high); }
+  .caption { max-width: 860px; color: var(--vn-muted); margin: 10px 0 14px; font-size: 13.5px; }
+  .caption b { color: var(--ink); font-weight: 600; }
+  .stage { position: relative; background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 16px; padding: 10px 0 6px; overflow-x: auto; min-height: 320px; }
+  svg#sk { display: block; }
+  .seg { fill-opacity: var(--seg-op); transition: fill-opacity .15s; cursor: pointer; }
+  .seg.enter, .node.enter, .lab.enter { animation: fadein .45s ease; }
+  .gone { opacity: 0; transition: opacity .25s; pointer-events: none; }
+  @keyframes fadein { from { opacity: 0; } }
+  svg.hl .seg { fill-opacity: .07; }
+  svg.hl .seg.on { fill-opacity: .78; }
+  svg.hl .node:not(.on) { opacity: .3; }
+  svg.hl .lab:not(.on) { opacity: .25; }
+  .node { cursor: pointer; transition: opacity .15s; }
+  .node:focus { outline: none; }
+  .node:focus-visible { stroke: var(--vn-accent); stroke-width: 2; }
+  .lab { transition: opacity .15s; pointer-events: none; }
+  .lab.hide { opacity: 0; }
+  svg.hl .lab.hide.on { opacity: 1; }
+  .lab text { font: 600 12px var(--display); fill: var(--ink); paint-order: stroke; stroke: var(--vn-panel); stroke-width: 4px; stroke-linejoin: round; }
+  .lab .v { font: 500 11px var(--mono); fill: var(--vn-muted); }
+  .lab line { stroke: var(--vn-muted); stroke-width: 1; opacity: .6; }
+  .colhead { font: 700 10.5px var(--display); letter-spacing: .12em; text-transform: uppercase; fill: var(--vn-muted); }
+  .empty { padding: 56px 32px; text-align: center; max-width: 560px; margin: 0 auto; }
+  .empty h2 { font: 800 20px var(--display); margin: 0 0 8px; }
+  .empty p { color: var(--vn-muted); margin: 0 0 16px; }
+  .empty .vn-learn { text-align: left; margin: 0 0 18px; }
+  #tip { position: fixed; z-index: 20; pointer-events: none; background: var(--vn-panel); color: var(--ink); border: 1px solid var(--vn-line); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; box-shadow: 0 8px 24px rgb(0 0 0 / .14); max-width: 340px; display: none; }
+  #tip b { font-size: 13.5px; }
+  #tip .n { font: 600 12px var(--mono); color: var(--vn-accent); margin-left: 6px; }
+  #tip .sub { color: var(--vn-muted); }
+  #tip .row { margin-top: 5px; color: var(--vn-muted); }
+  #tip .row i { font-style: normal; color: var(--ink); }
+  aside#panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(430px, 100%); background: var(--vn-panel); border-left: 1px solid var(--vn-line); box-shadow: -14px 0 40px rgb(0 0 0 / .12); padding: 20px 22px; overflow: auto; transform: translateX(105%); transition: transform .22s ease; }
+  aside#panel.open { transform: none; }
+  aside#panel .x { float: right; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--ink); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--vn-muted); margin: 10px 4px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .note { font-size: 12px; color: var(--vn-medium); margin: -6px 0 12px; }
+  @media (max-width: 720px) {
+    .wrap { padding: 16px 16px 32px; }
+    .summary { margin-left: 0; gap: 16px; }
+    .summary b { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { aside#panel { transition: none; } .seg.enter, .node.enter, .lab.enter { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="4" width="5" height="26" rx="1.5" fill="var(--ink)"/><rect x="27" y="4" width="5" height="12" rx="1.5" fill="var(--ink)"/><rect x="27" y="20" width="5" height="10" rx="1.5" fill="var(--ink)"/>
+        <path d="M7 6 C17 6 17 6 27 6 L27 14 C17 14 17 18 7 18Z" fill="var(--c0)" opacity=".75"/><path d="M7 18 C17 18 17 22 27 22 L27 28 C17 28 17 28 7 28Z" fill="var(--c1)" opacity=".75"/></svg>
+      <div><h1>Flow</h1><p id="host">Where your traffic goes</p></div>
+    </div>
+    <span class="job" id="job"></span>
+    <nav class="views" id="views" aria-label="Views"></nav>
+  </header>
+
+  <div class="controls">
+    <div class="segc" role="tablist" aria-label="Mode">
+      <button role="tab" data-mode="traffic">Traffic</button>
+      <button role="tab" data-mode="dns">DNS</button>
+      <button role="tab" data-mode="exposure">Exposure</button>
+    </div>
+    <label class="ctl">Show
+      <select id="topN"><option value="6">top 6</option><option value="12">top 12</option><option value="20">top 20</option><option value="0">all</option></select>
+      per column</label>
+    <button class="btn" id="tidy" title="Re-sort every column to reduce crossings">Tidy layout</button>
+    <span id="ctx"></span>
+    <div class="summary" id="summary"></div>
+  </div>
+  <p class="caption" id="caption"></p>
+  <p class="note" id="note" hidden></p>
+  <div class="stage" id="stage">
+    <svg id="sk" role="img" aria-label="Sankey diagram"><g id="gHead"></g><g id="gSeg"></g><g id="gNode"></g><g id="gLab"></g></svg>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+<aside id="panel" aria-label="Details"><button class="x" id="px" aria-label="Close">×</button><div id="pbody"></div></aside>
+<div id="tip" role="tooltip"></div>
+
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id), E = VN.esc;
+const NS = "http://www.w3.org/2000/svg";
+const svg = $("sk"), gHead = $("gHead"), gSeg = $("gSeg"), gNode = $("gNode"), gLab = $("gLab");
+const els = { seg: new Map(), node: new Map(), lab: new Map() };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let mode = ["traffic", "dns", "exposure"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "traffic";
+let topN = 12;
+try { topN = +(localStorage.getItem("vn-flow-topn") ?? 12); } catch (e) { /* storage blocked */ }
+let snap = null, geom = null, hovering = false, pending = false, pendingSince = 0, panelNode = null;
+const prevOrder = {};
+const colorIdx = new Map();
+
+// ---------- helpers ----------
+const SLD2 = new Set(["co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.jp", "ne.jp", "or.jp", "co.nz",
+  "com.br", "com.cn", "com.mx", "co.in", "co.za", "com.tr", "com.sg", "com.hk", "co.kr", "com.tw", "com.ar"]);
+function regDomain(d) {
+  d = String(d || "").replace(/\.$/, "").toLowerCase();
+  if (!d || /^[\d.]+$/.test(d) || d.includes(":")) return d || "(empty)";
+  const p = d.split(".");
+  if (p.length <= 2) return d;
+  return SLD2.has(p.slice(-2).join(".")) ? p.slice(-3).join(".") : p.slice(-2).join(".");
+}
+const RISK = [
+  { label: "No known risk", color: "var(--other)", about: "Nothing in the port reference marks this service as risky." },
+  { label: "Low risk", color: "var(--vn-low)", about: "Worth knowing about. Usually fine on a home network if the device is kept up to date." },
+  { label: "Medium risk", color: "var(--vn-medium)", about: "Should not be reachable on a LAN unless you need it: file sharing, databases, cameras, UPnP and similar." },
+  { label: "High risk", color: "var(--vn-high)", about: "Dangerous to leave reachable: Telnet, RDP, open databases, Android debug and similar. Turn off or firewall it." },
+];
+const portName = p => VN.learn?.ports?.[p]?.name || (p >= 49152 ? "high port" : "");
+const portLabel = (p, prefix = "") => `${prefix}${p}${portName(p) ? " " + portName(p) : ""}`;
+const portRisk = p => VN.learn?.ports?.[p]?.risk ?? 0;
+function originColor(id) {
+  if (!colorIdx.has(id)) colorIdx.set(id, colorIdx.size % 10);
+  return `var(--c${colorIdx.get(id)})`;
+}
+
+// ---------- models ----------
+// Each mode returns full paths (one key per column) with a value; the layout keeps paths intact so hover can trace them exactly.
+function trafficModel(s) {
+  const info = new Map(), agg = new Map();
+  const remoteBy = new Map(s.remotes.map(r => [r.ip, r]));
+  const conns = s.connections.filter(c => c.scope !== "loopback" && c.status === "ESTABLISHED");
+  for (const c of conns) {
+    const app = "a:" + c.process;
+    info.set(app, { label: c.process, kind: "app", ref: c.process });
+    let svc;
+    if (c.rport >= 49152 && c.lport >= 49152) {
+      svc = "s:hi"; info.set(svc, { label: "High ports", sub: "both ends use temporary ports (peer to peer, VPN, media)", kind: "info", ref: "hi" });
+    } else if (c.rport >= 49152) {
+      svc = "s:in:" + c.lport; info.set(svc, { label: portLabel(c.lport, "in "), sub: "another machine connected to this one", kind: "port", ref: c.lport });
+    } else {
+      svc = "s:" + c.rport; info.set(svc, { label: portLabel(c.rport), kind: "port", ref: c.rport });
+    }
+    let dest;
+    if (c.scope === "private" || c.scope === "link-local") {
+      const d = s.byIp[c.rip];
+      dest = "d:" + c.rip; info.set(dest, { label: d ? d.display_name : c.rip, sub: "on your network", kind: "device", ref: c.rip });
+    } else {
+      const org = VN.orgOf(remoteBy.get(c.rip) || { ip: c.rip, host: c.rhost, scope: c.scope });
+      dest = "o:" + org; info.set(dest, { label: org, kind: "org", ref: org });
+    }
+    const k = [app, svc, dest].join("␟");
+    agg.set(k, (agg.get(k) || 0) + 1);
+  }
+  const apps = new Set(conns.map(c => c.process)), orgs = new Set([...info.keys()].filter(k => k.startsWith("o:")));
+  const hidden = s.visibility.complete ? "" : ` ${s.visibility.hidden_processes} system processes are hidden from this computer's view; start the app with sudo to include them.`;
+  return {
+    cols: ["App on this computer", "Service", "Other end"], units: ["connection", "connections"],
+    info, agg, fixed: {},
+    caption: `Each band is one or more <b>live connections</b> from this computer. Left: the app that opened it. Middle: the service, named by its port (<b>in</b> means another machine connected to this one). Right: who runs the other end, guessed from its hostname or IP range. Wider bands carry more connections.${hidden}`,
+    summary: [[conns.length, "connections"], [apps.size, "apps"], [orgs.size, "organisations"], [s.remotes.filter(r => r.scope === "public").length, "internet hosts"]],
+    empty: conns.length ? null : { title: "No live connections", text: "Nothing on this computer has an established connection to another machine right now (or the apps that do are hidden; try running with sudo)." },
+    segColor: f => originColor(f.keys[0]), nodeColor: n => n.col === 0 ? (n.kind === "other" ? "var(--other)" : originColor(n.id)) : (n.kind === "other" ? "var(--other)" : "var(--node)"),
+  };
+}
+
+function dnsModel(s) {
+  const info = new Map(), agg = new Map();
+  if (!s.pihole) return {
+    cols: [], info, agg, summary: [], caption: "The DNS mode shows which device looks up which site, using your Pi-hole's query log.",
+    empty: { title: "Connect a Pi-hole", text: "Every device asks a DNS server for names before it connects anywhere. Pi-hole is that server on many home networks, so it sees each lookup.", learn: "PIHOLE", action: ["Connect Pi-hole", () => VN.piholeDialog()] },
+  };
+  const q = s.pihole.queries || [];
+  for (const x of q) {
+    const dev = "d:" + x.client;
+    const d = s.byIp[x.client];
+    info.set(dev, { label: d?.display_name || x.client_name || x.client, sub: x.client, kind: d ? "device" : "client", ref: x.client });
+    const dom = "m:" + regDomain(x.domain);
+    info.set(dom, { label: regDomain(x.domain), kind: "domain", ref: regDomain(x.domain) });
+    const st = x.blocked ? "z:blocked" : "z:allowed";
+    info.set(st, x.blocked ? { label: "Blocked", kind: "status", ref: 1, sub: "Pi-hole answered with nothing" } : { label: "Allowed", kind: "status", ref: 0, sub: "Pi-hole looked it up" });
+    const k = [dev, dom, st].join("␟");
+    agg.set(k, (agg.get(k) || 0) + 1);
+  }
+  const blocked = q.filter(x => x.blocked).length;
+  return {
+    cols: ["Device asking", "Site (main domain)", "Pi-hole answer"], units: ["lookup", "lookups"], info, agg,
+    fixed: { 2: (a, b) => a.ref - b.ref },
+    caption: `Each band is DNS lookups from the last <b>${q.length}</b> queries Pi-hole recorded. Left: the device that asked. Middle: the site, grouped by its main domain. Right: whether Pi-hole answered or blocked it. Wide bands into <b>Blocked</b> usually mean ads or tracking.`,
+    summary: [[q.length, "lookups"], [new Set(q.map(x => x.client)).size, "devices"], [new Set(q.map(x => regDomain(x.domain))).size, "domains"], [(q.length ? Math.round(100 * blocked / q.length) : 0) + "%", "blocked", blocked ? "hot" : ""]],
+    empty: q.length ? null : { title: "No recent lookups", text: "Pi-hole is connected but returned no recent queries." },
+    segColor: (f, i) => i === 1 && f.keys[2] === "z:blocked" ? "var(--vn-high)" : originColor(f.keys[0]),
+    nodeColor: n => n.kind === "status" ? (n.ref ? "var(--vn-high)" : "var(--ok)") : n.kind === "other" ? "var(--other)" : n.col === 0 ? originColor(n.id) : "var(--node)",
+  };
+}
+
+function exposureModel(s) {
+  const info = new Map(), agg = new Map();
+  const add = (dev, devInfo, port) => {
+    const r = portRisk(port);
+    info.set(dev, devInfo);
+    info.set("s:" + port, { label: portLabel(port), kind: "port", ref: port });
+    info.set("r:" + r, { label: RISK[r].label, kind: "risk", ref: r });
+    const k = [dev, "s:" + port, "r:" + r].join("␟");
+    agg.set(k, (agg.get(k) || 0) + 1);
+  };
+  for (const d of s.devices) for (const p of d.open_ports || []) add("d:" + d.ip, { label: d.display_name, sub: d.ip, kind: "device", ref: d.ip }, p.port);
+  const self = s.devices.find(d => d.is_self);
+  // This computer is rarely port-scanned; its own listening sockets say the same thing more precisely.
+  if (!self?.open_ports?.length) {
+    const ports = new Set(s.listening.filter(l => l.exposed && l.proto === "tcp").map(l => l.port));
+    ports.forEach(p => add("self", { label: s.host.hostname, sub: "this computer (listening sockets)", kind: "self", ref: "self" }, p));
+  }
+  const scanned = s.devices.filter(d => d.scanned).length;
+  const high = [...agg].filter(([k]) => k.endsWith("r:3")).reduce((t, [, v]) => t + v, 0);
+  const total = [...agg.values()].reduce((t, v) => t + v, 0);
+  return {
+    cols: ["Device", "Open service", "Risk if reachable"], units: ["open port", "open ports"], info, agg,
+    fixed: { 2: (a, b) => b.ref - a.ref },
+    caption: `Each band is an <b>open port</b>. Left: the device. Middle: the service on that port. Right: how risky that service is to leave reachable on a home network. <b>${scanned}</b> of ${s.devices.length} devices have been port-scanned; this computer's own open ports come from its listening sockets.`,
+    summary: [[total, "open ports"], [new Set([...agg.keys()].map(k => k.split("␟")[0])).size, "devices"], [high, "high risk", high ? "hot" : ""], [`${scanned}/${s.devices.length}`, "scanned"]],
+    empty: scanned || total ? null : { title: "Run a port scan first", text: "Exposure needs port scan results. A scan checks 45 common ports on every device on your network (private addresses only) and takes about a minute.", action: ["Scan all ports", () => VN.scan()] },
+    // Risky services and devices must never disappear into "Other".
+    rank: (i, id, v) => {
+      if (i === 1) return portRisk(+id.slice(2)) * 1e6 + v;
+      let r = 0; for (const k of agg.keys()) { const p = k.split("\u241f"); if (p[0] === id) r = Math.max(r, +p[2].slice(2)); }
+      return r * 1e6 + v;
+    },
+    segColor: f => RISK[+f.keys[2].slice(2)].color,
+    nodeColor: n => n.kind === "risk" ? RISK[n.ref].color : n.kind === "other" ? "var(--other)" : "var(--node)",
+    scanNote: scanned < s.devices.length,
+  };
+}
+
+// Group everything below the top N of each column into one "Other" node, then build the flow list.
+function finish(m) {
+  if (m.empty) return m;
+  const C = m.cols.length, totals = Array.from({ length: C }, () => new Map());
+  for (const [k, v] of m.agg) k.split("␟").forEach((id, i) => totals[i].set(id, (totals[i].get(id) || 0) + v));
+  const remap = Array.from({ length: C }, () => new Map());
+  totals.forEach((t, i) => {
+    if (!topN || m.fixed[i] || t.size <= topN + 1) return;
+    const score = ([id, v]) => m.rank ? m.rank(i, id, v) : v;
+    const ranked = [...t].sort((a, b) => score(b) - score(a));
+    const rest = ranked.slice(topN);
+    const oid = `x:${i}`;
+    m.info.set(oid, { label: `Other (${rest.length})`, kind: "other", ref: i, members: rest.map(([id, v]) => [m.info.get(id)?.label || id, v]) });
+    rest.forEach(([id]) => remap[i].set(id, oid));
+  });
+  const flows = new Map();
+  for (const [k, v] of m.agg) {
+    const keys = k.split("␟").map((id, i) => remap[i].get(id) || id);
+    const fid = keys.join("␟");
+    const f = flows.get(fid) || flows.set(fid, { id: fid, keys, value: 0 }).get(fid);
+    f.value += v;
+  }
+  m.flows = [...flows.values()];
+  return m;
+}
+
+function buildModel(s) {
+  return finish(mode === "traffic" ? trafficModel(s) : mode === "dns" ? dnsModel(s) : exposureModel(s));
+}
+
+// ---------- layout ----------
+const measureCtx = document.createElement("canvas").getContext("2d");
+const textW = (t, font) => { measureCtx.font = font; return measureCtx.measureText(t).width; };
+const LABEL_FONT = '600 12px "Avenir Next", Avenir, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
+const VALUE_FONT = '500 11px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
+function truncate(t, max) {
+  if (textW(t, LABEL_FONT) <= max) return t;
+  let lo = 0, hi = t.length;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (textW(t.slice(0, mid) + "…", LABEL_FONT) <= max) lo = mid; else hi = mid - 1; }
+  return lo ? t.slice(0, lo) + "…" : "";
+}
+
+function layout(m, W, prev) {
+  const C = m.cols.length, T = 34, nodeW = 12;
+  const nodes = new Map();
+  for (const f of m.flows) f.keys.forEach((k, i) => {
+    let n = nodes.get(k);
+    if (!n) nodes.set(k, n = { id: k, col: i, value: 0, flows: [], ...m.info.get(k) });
+    n.value += f.value; n.flows.push(f);
+  });
+  const cols = Array.from({ length: C }, () => []);
+  nodes.forEach(n => cols[n.col].push(n));
+  const maxN = Math.max(...cols.map(c => c.length));
+  const total = m.flows.reduce((t, f) => t + f.value, 0);
+  const labelW = Math.round(Math.max(92, Math.min(210, W * (W < 720 ? .21 : .18))));
+  const xa = labelW + 16, xb = W - labelW - 16 - nodeW;
+  const xs = cols.map((_, i) => Math.round(xa + (xb - xa) * i / (C - 1)));
+  const Hi = Math.max(320, Math.min(Math.max(innerHeight - 330, 400), 720), maxN * 19);
+  const pad = Math.max(3, Math.min(14, Hi * .32 / Math.max(1, maxN - 1)));
+  const ky = (Hi - (maxN - 1) * pad) / total;
+  const hOf = n => Math.max(1.5, n.value * ky);
+  const otherLast = (a, b) => (a.kind === "other") - (b.kind === "other");
+
+  const order = cols.map((c, i) => c.slice().sort((a, b) => otherLast(a, b) || (m.fixed[i] ? m.fixed[i](a, b) : b.value - a.value)));
+  const place = () => order.forEach((col, i) => {
+    const used = col.reduce((t, n) => t + hOf(n), 0) + (col.length - 1) * pad;
+    let y = T + (Hi - used) / 2;
+    for (const n of col) { n.x = xs[i]; n.y0 = y; n.y1 = y + hOf(n); y = n.y1 + pad; }
+  });
+  const center = k => { const n = nodes.get(k); return (n.y0 + n.y1) / 2; };
+  const bary = (n, dir) => n.flows.reduce((t, f) => t + center(f.keys[n.col + dir]) * f.value, 0) / n.value;
+  const sortCol = (i, dir) => {
+    if (m.fixed[i]) return;
+    const b = new Map(order[i].map(n => [n.id, bary(n, dir)]));
+    order[i].sort((x, y) => otherLast(x, y) || b.get(x.id) - b.get(y.id));
+  };
+  place();
+  for (let it = 0; it < 6; it++) {
+    for (let i = 1; i < C; i++) { sortCol(i, -1); place(); }
+    for (let i = C - 2; i >= 0; i--) { sortCol(i, 1); place(); }
+  }
+  // On a data refresh keep the previous order so bands do not jump; new nodes slot in where the sort would put them.
+  if (prev) {
+    order.forEach((col, i) => {
+      if (m.fixed[i] || !prev[i]) return;
+      const pi = new Map(prev[i].map((id, j) => [id, j])), rank = new Map(col.map((n, j) => [n.id, j]));
+      const out = col.filter(n => pi.has(n.id)).sort((a, b) => pi.get(a.id) - pi.get(b.id));
+      for (const f of col.filter(n => !pi.has(n.id))) {
+        const at = out.findIndex(n => rank.get(n.id) > rank.get(f.id));
+        out.splice(at < 0 ? out.length : at, 0, f);
+      }
+      order[i] = out.sort(otherLast);
+    });
+    place();
+  }
+
+  const segs = [];
+  for (const f of m.flows) for (let i = 0; i < C - 1; i++) segs.push({ id: f.id + "#" + i, flow: f, i, a: nodes.get(f.keys[i]), b: nodes.get(f.keys[i + 1]), w: f.value * ky });
+  const outs = new Map(), ins = new Map();
+  segs.forEach(s => { (outs.get(s.a) || outs.set(s.a, []).get(s.a)).push(s); (ins.get(s.b) || ins.set(s.b, []).get(s.b)).push(s); });
+  const yk = (f, i) => i >= 0 && i < C ? center(f.keys[i]) : 0;
+  outs.forEach((list, n) => {
+    list.sort((p, q) => p.b.y0 - q.b.y0 || yk(p.flow, p.i + 2) - yk(q.flow, q.i + 2) || yk(p.flow, 0) - yk(q.flow, 0));
+    let y = n.y0; list.forEach(s => { s.sy = y; y += s.w; });
+  });
+  ins.forEach((list, n) => {
+    list.sort((p, q) => p.a.y0 - q.a.y0 || yk(p.flow, p.i - 1) - yk(q.flow, q.i - 1) || yk(p.flow, 0) - yk(q.flow, 0));
+    let y = n.y0; list.forEach(s => { s.ty = y; y += s.w; });
+  });
+
+  // Labels: left of the first column, right of the others; push apart so none overlap, hide the smallest if a column is too crowded.
+  const labels = [];
+  order.forEach((col, i) => {
+    const side = i === 0 ? "left" : "right";
+    const avail = i === 0 || i === C - 1 ? labelW - 6 : xs[i + 1] - xs[i] - nodeW - 22;
+    const items = col.map(n => {
+      const v = String(n.value);
+      const vw = textW(" " + v, VALUE_FONT);
+      return { n, side, cy: (n.y0 + n.y1) / 2, text: truncate(n.label, avail - vw - 4), full: n.label, v };
+    });
+    const gap = 15, lo = T + 4, hi = T + Hi - 2;
+    let vis = items.slice();
+    while (vis.length > 1 && (vis.length - 1) * gap > hi - lo) vis.splice(vis.indexOf(vis.reduce((a, b) => (b.n.value < a.n.value ? b : a))), 1);
+    vis.sort((a, b) => a.cy - b.cy);
+    let y = -Infinity;
+    vis.forEach(it => { it.ly = Math.max(it.cy, y + gap); y = it.ly; });
+    let max = hi;
+    for (let j = vis.length - 1; j >= 0; j--) { if (vis[j].ly > max) vis[j].ly = max; max = vis[j].ly - gap; }
+    items.forEach(it => { it.hidden = !vis.includes(it); if (it.hidden) it.ly = it.cy; labels.push(it); });
+  });
+
+  const nodeFlows = new Map([...nodes.values()].map(n => [n.id, new Set(n.flows.map(f => f.id))]));
+  return { W, H: T + Hi + 16, T, xs, nodeW, nodes, order: order.map(c => c.map(n => n.id)), segs, labels, nodeFlows, m };
+}
+
+// ---------- drawing + animation ----------
+function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+const segPath = g => { const xm = (g.x0 + g.x1) / 2; return `M${g.x0},${g.sy}C${xm},${g.sy} ${xm},${g.ty} ${g.x1},${g.ty}L${g.x1},${g.ty + g.w}C${xm},${g.ty + g.w} ${xm},${g.sy + g.w} ${g.x0},${g.sy + g.w}Z`; };
+const lerp = (a, b, e) => { const o = {}; for (const k in b) o[k] = typeof b[k] === "number" && typeof a[k] === "number" ? a[k] + (b[k] - a[k]) * e : b[k]; return o; };
+
+function clearAll() {
+  for (const kind in els) { els[kind].forEach(el => el.remove()); els[kind].clear(); }
+  gHead.innerHTML = "";
+}
+
+function draw(g) {
+  svg.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
+  svg.setAttribute("width", g.W); svg.setAttribute("height", g.H);
+  gHead.innerHTML = "";
+  g.m.cols.forEach((t, i) => {
+    const last = i === g.m.cols.length - 1, first = i === 0;
+    const tx = mk("text", { class: "colhead", x: first ? g.xs[i] + g.nodeW : g.xs[i], y: 18, "text-anchor": first ? "end" : "start" }, gHead);
+    tx.textContent = t;
+    // Column titles must stay inside the drawing; shorten to the space the column has.
+    const room = first ? g.xs[i] + g.nodeW - 8 : last ? g.W - g.xs[i] - 8 : g.xs[i + 1] - g.xs[i] - 12;
+    if (tx.getComputedTextLength() > room) { let txt = t; while (txt.length > 3 && tx.getComputedTextLength() > room) { txt = txt.slice(0, -1); tx.textContent = txt.trimEnd() + "…"; } }
+  });
+  const seen = { seg: new Set(), node: new Set(), lab: new Set() };
+
+  for (const s of g.segs) {
+    const to = { x0: s.a.x + g.nodeW, x1: s.b.x, sy: s.sy, ty: s.ty, w: s.w };
+    let el = els.seg.get(s.id);
+    if (!el) { el = mk("path", { class: "seg enter" }, gSeg); el._cur = { ...to, w: 0 }; els.seg.set(s.id, el); }
+    el._from = el._cur; el._to = to; el._flow = s.flow.id; el._seg = s;
+    el.setAttribute("fill", g.m.segColor(s.flow, s.i));
+    seen.seg.add(s.id);
+  }
+  g.nodes.forEach(n => {
+    const to = { x: n.x, y0: n.y0, y1: n.y1 };
+    let el = els.node.get(n.id);
+    if (!el) {
+      el = mk("rect", { class: "node enter", rx: 2, width: g.nodeW, tabindex: 0, role: "button" }, gNode);
+      const c = (n.y0 + n.y1) / 2; el._cur = { x: n.x, y0: c, y1: c }; els.node.set(n.id, el);
+    }
+    el._from = el._cur; el._to = to; el._node = n;
+    el.setAttribute("fill", g.m.nodeColor(n));
+    el.setAttribute("aria-label", `${n.label}: ${n.value} ${unit(g.m, n.value)}`);
+    seen.node.add(n.id);
+  });
+  for (const it of g.labels) {
+    const n = it.n, left = it.side === "left";
+    const x = left ? n.x - 7 : n.x + g.nodeW + 7;
+    const to = { x, ly: it.ly, cy: it.cy, ex: left ? n.x - 1 : n.x + g.nodeW + 1 };
+    let el = els.lab.get(n.id);
+    if (!el) {
+      el = mk("g", { class: "lab enter" }, gLab);
+      el._line = mk("line", {}, el); el._text = mk("text", { dy: "0.35em" }, el);
+      el._cur = { ...to }; els.lab.set(n.id, el);
+    }
+    el._from = el._cur; el._to = to; el._node = n;
+    el._text.setAttribute("text-anchor", left ? "end" : "start");
+    el._text.innerHTML = `${E(it.text)}<tspan class="v"> ${E(it.v)}</tspan>`;
+    el.classList.toggle("hide", it.hidden || !it.text);
+    seen.lab.add(n.id);
+  }
+  for (const kind in els) els[kind].forEach((el, id) => {
+    if (seen[kind].has(id)) return;
+    els[kind].delete(id); el.classList.add("gone"); setTimeout(() => el.remove(), 300);
+  });
+  tween();
+}
+
+let raf = 0, t0 = 0;
+function tween() {
+  t0 = performance.now(); cancelAnimationFrame(raf);
+  // Hidden pages get few or no animation frames; draw the final state straight away.
+  if (reduced || document.hidden) step(t0 + 1e6); else raf = requestAnimationFrame(step);
+  // Some embedded or background views stop delivering frames without reporting hidden; finish by timer then.
+  clearTimeout(tween.safety);
+  tween.safety = setTimeout(() => { cancelAnimationFrame(raf); step(t0 + 1e6); }, 800);
+}
+function step(now) {
+  const k = reduced ? 1 : Math.min(1, (now - t0) / 520);
+  const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  els.seg.forEach(el => { el._cur = lerp(el._from, el._to, e); el.setAttribute("d", segPath(el._cur)); });
+  els.node.forEach(el => { const c = el._cur = lerp(el._from, el._to, e); el.setAttribute("x", c.x); el.setAttribute("y", c.y0); el.setAttribute("height", Math.max(1, c.y1 - c.y0)); });
+  els.lab.forEach(el => {
+    const c = el._cur = lerp(el._from, el._to, e);
+    el._text.setAttribute("x", c.x); el._text.setAttribute("y", c.ly);
+    // A short leader line only when the label had to move away from its node.
+    const moved = Math.abs(c.ly - c.cy) > 3;
+    el._line.setAttribute("x1", c.ex); el._line.setAttribute("y1", c.cy);
+    el._line.setAttribute("x2", c.x + (c.x < c.ex ? 3 : -3)); el._line.setAttribute("y2", c.ly);
+    el._line.style.display = moved ? "" : "none";
+  });
+  if (k < 1) raf = requestAnimationFrame(step);
+}
+
+const unit = (m, v) => m.units ? m.units[v === 1 ? 0 : 1] : "";
+
+// ---------- hover + tooltip ----------
+const tip = $("tip");
+function setHighlight(flowIds) {
+  svg.classList.toggle("hl", !!flowIds);
+  const onNodes = new Set();
+  els.seg.forEach(el => { const on = !!flowIds && flowIds.has(el._flow); el.classList.toggle("on", on); if (on) { onNodes.add(el._seg.a.id); onNodes.add(el._seg.b.id); } });
+  els.node.forEach((el, id) => el.classList.toggle("on", onNodes.has(id)));
+  els.lab.forEach((el, id) => el.classList.toggle("on", onNodes.has(id)));
+}
+function breakdown(n, dir) {
+  const acc = new Map();
+  n.flows.forEach(f => { const k = f.keys[n.col + dir]; acc.set(k, (acc.get(k) || 0) + f.value); });
+  const list = [...acc].sort((a, b) => b[1] - a[1]);
+  const lab = k => geom.nodes.get(k)?.label || k;
+  return list.slice(0, 4).map(([k, v]) => `<i>${E(lab(k))}</i> ${v}`).join(", ") + (list.length > 4 ? `, +${list.length - 4} more` : "");
+}
+function nodeTip(n) {
+  const m = geom.m, C = m.cols.length;
+  let h = `<b>${E(n.label)}</b><span class="n">${n.value} ${unit(m, n.value)}</span>`;
+  if (n.sub) h += `<div class="sub">${E(n.sub)}</div>`;
+  if (n.members) h += `<div class="row">${n.members.slice(0, 6).map(([l, v]) => `<i>${E(l)}</i> ${v}`).join(", ")}${n.members.length > 6 ? ", …" : ""}</div>`;
+  if (n.col > 0) h += `<div class="row">${E(m.cols[n.col - 1])}: ${breakdown(n, -1)}</div>`;
+  if (n.col < C - 1) h += `<div class="row">${E(m.cols[n.col + 1])}: ${breakdown(n, 1)}</div>`;
+  return h + `<div class="row">Click for details</div>`;
+}
+function segTip(s) {
+  const lab = k => E(geom.nodes.get(k)?.label || k);
+  return `${s.flow.keys.map(lab).join(" <span class='sub'>→</span> ")}<br><span class="n" style="margin:0">${s.flow.value} ${unit(geom.m, s.flow.value)}</span>`;
+}
+function placeTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+svg.addEventListener("pointermove", e => {
+  const t = e.target;
+  if (t._node && els.node.get(t._node.id) === t) {
+    hovering = true; setHighlight(geom.nodeFlows.get(t._node.id));
+    tip.innerHTML = nodeTip(t._node); tip.style.display = "block"; placeTip(e);
+  } else if (t._seg) {
+    hovering = true; setHighlight(new Set([t._flow]));
+    tip.innerHTML = segTip(t._seg); tip.style.display = "block"; placeTip(e);
+  } else {
+    setHighlight(null); tip.style.display = "none";
+  }
+});
+svg.addEventListener("pointerleave", () => {
+  hovering = false; setHighlight(null); tip.style.display = "none";
+  if (pending) { pending = false; render(false); }
+});
+svg.addEventListener("click", e => {
+  const n = e.target._node || null;
+  if (n && els.node.get(n.id) === e.target) openPanel(n);
+});
+svg.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target._node) { e.preventDefault(); openPanel(e.target._node); }
+});
+svg.addEventListener("focusin", e => { if (e.target._node) setHighlight(geom.nodeFlows.get(e.target._node.id)); });
+svg.addEventListener("focusout", () => setHighlight(null));
+
+// ---------- side panel ----------
+function head(icon, title, sub) { return `<div class="vn-detail-head">${VN.icon(icon, 28)}<div><h2>${E(title)}</h2><p>${E(sub)}</p></div></div>`; }
+function orgDetail(org, s) {
+  const rs = s.remotes.filter(r => r.scope !== "private" && r.scope !== "link-local" && VN.orgOf(r) === org);
+  return `<div class="vn-detail">${head("globe", org, `${rs.length} server${rs.length === 1 ? "" : "s"} this computer is talking to`)}
+    ${rs.map(r => `<section><div class="vn-kv"><span>${E(VN.remoteLabel(r))}</span><b>${r.ports.join(", ")}</b></div><p class="vn-muted">${E(r.ip)} · ${r.processes.map(E).join(", ")} · ${r.count} conn</p></section>`).join("") || `<p class="vn-muted">No current connections.</p>`}
+    <section><p class="vn-muted">The organisation is a best guess from reverse DNS (which the IP's owner controls) or well-known IP ranges.</p></section></div>`;
+}
+function domainDetail(dom, s) {
+  const q = (s.pihole?.queries || []).filter(x => regDomain(x.domain) === dom);
+  const hosts = new Map(), devs = new Map();
+  q.forEach(x => { const h = hosts.get(x.domain) || hosts.set(x.domain, { n: 0, blocked: x.blocked }).get(x.domain); h.n++; const name = s.byIp[x.client]?.display_name || x.client_name || x.client; devs.set(name, (devs.get(name) || 0) + 1); });
+  return `<div class="vn-detail">${head("dns", dom, `${q.length} lookups in the recent Pi-hole log`)}
+    <section><h3>Hostnames</h3><div class="vn-dnslist">${[...hosts].sort((a, b) => b[1].n - a[1].n).map(([h, v]) => `<div class="vn-dns ${v.blocked ? "blocked" : ""}"><span>${E(h)}</span><b>${v.n}</b></div>`).join("")}</div></section>
+    <section><h3>Asked by</h3>${[...devs].sort((a, b) => b[1] - a[1]).map(([d, n]) => `<div class="vn-kv"><span>${E(d)}</span><b>${n}</b></div>`).join("")}</section>
+    ${VN.learnBlock("PIHOLE")}</div>`;
+}
+function riskDetail(r, s) {
+  const rows = [];
+  s.devices.forEach(d => (d.open_ports || []).forEach(p => { if (portRisk(p.port) === r) rows.push([d.display_name, d.ip, p.port]); }));
+  if (!s.devices.find(d => d.is_self)?.open_ports?.length) new Set(s.listening.filter(l => l.exposed && l.proto === "tcp" && portRisk(l.port) === r).map(l => l.port)).forEach(p => rows.push([s.host.hostname, "this computer", p]));
+  return `<div class="vn-detail">${head("shield", RISK[r].label, `${rows.length} open port${rows.length === 1 ? "" : "s"}`)}
+    <section><p>${E(RISK[r].about)}</p></section>
+    <section>${rows.map(([n, ip, p]) => `<div class="vn-kv"><span>${E(n)} <small class="vn-muted">${E(ip)}</small></span>${VN.portChip({ port: p })}</div>`).join("")}</section></div>`;
+}
+function selfDetail(s) {
+  const ls = s.listening.filter(l => l.exposed && l.proto === "tcp");
+  return `<div class="vn-detail">${head("this", s.host.hostname, "This computer: ports other devices can reach")}
+    <section>${ls.map(l => `<div class="vn-kv"><span>${E(l.process)} <small class="vn-muted">${E(l.ip)}</small></span>${VN.portChip(l)}</div>`).join("")}</section>${VN.learnBlock("LISTEN")}</div>`;
+}
+function otherDetail(n) {
+  return `<div class="vn-detail">${head("unknown", n.label, "Smaller entries grouped to keep the diagram readable")}
+    <section>${n.members.map(([l, v]) => `<div class="vn-kv"><span>${E(l)}</span><b>${v}</b></div>`).join("")}</section>
+    <section><p class="vn-muted">Raise "Show top N" to give these their own bands.</p></section></div>`;
+}
+function detailFor(n, s) {
+  if (n.kind === "app") { const p = VN.processes(s).find(p => p.name === n.ref); return p ? VN.processDetail(p, s) : gone(n); }
+  if (n.kind === "port") return VN.portDetail(n.ref, s);
+  if (n.kind === "device") return s.byIp[n.ref] ? VN.deviceDetail(s.byIp[n.ref], s) : gone(n);
+  if (n.kind === "client") return `<div class="vn-detail">${head("unknown", n.label, n.ref)}<p class="vn-muted">Pi-hole knows this client, but device discovery has not seen it on your network.</p></div>`;
+  if (n.kind === "org") return orgDetail(n.ref, s);
+  if (n.kind === "domain") return domainDetail(n.ref, s);
+  if (n.kind === "status") return VN.piholeDetail(s);
+  if (n.kind === "risk") return riskDetail(n.ref, s);
+  if (n.kind === "self") return selfDetail(s);
+  if (n.kind === "other") return otherDetail(n);
+  if (n.kind === "info") return `<div class="vn-detail">${head("port", n.label, n.sub || "")}<p>When both ends use temporary ports (49152 and up), it is usually a direct peer to peer link: VPN mesh, game, video call or file sync.</p></div>`;
+  return gone(n);
+}
+const gone = n => `<div class="vn-detail">${head("unknown", n.label, "")}<p class="vn-muted">No longer in the current data.</p></div>`;
+function openPanel(n) {
+  panelNode = { id: n.id, mode, n };
+  renderPanel();
+  $("panel").classList.add("open");
+}
+function renderPanel() {
+  if (!panelNode || !snap) return;
+  const n = geom?.nodes.get(panelNode.id) || panelNode.n;
+  const p = $("panel"), keep = p.scrollTop;
+  $("pbody").innerHTML = detailFor(n, snap);
+  VN.bindActions($("pbody"));
+  p.scrollTop = keep;
+}
+$("px").onclick = () => { $("panel").classList.remove("open"); panelNode = null; };
+addEventListener("keydown", e => { if (e.key === "Escape") { $("panel").classList.remove("open"); panelNode = null; } });
+
+// ---------- page chrome ----------
+function chrome(m, s) {
+  document.querySelectorAll(".segc button").forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  $("caption").innerHTML = m.caption;
+  $("summary").innerHTML = m.summary.map(([v, l, c]) => `<div class="${c || ""}"><b>${E(typeof v === "number" ? v.toLocaleString() : v)}</b><span>${E(l)}</span></div>`).join("");
+  $("host").textContent = `${s.host.hostname} · ${s.host.primary?.cidr || "no LAN"}${s.config.demo ? " · demo data" : ""}`;
+  $("job").textContent = VN.jobText(s);
+  const ctx = $("ctx");
+  const scanBusy = s.jobs?.scan?.state === "running";
+  if (mode === "dns") ctx.innerHTML = `<button class="btn" id="ctxBtn">${s.pihole ? "Pi-hole details" : "Connect Pi-hole"}</button>`;
+  else if (mode === "exposure") ctx.innerHTML = `<button class="btn" id="ctxBtn" ${scanBusy ? "disabled" : ""}>${scanBusy ? "Scanning…" : "Scan all ports"}</button>`;
+  else ctx.innerHTML = "";
+  const b = $("ctxBtn");
+  if (b) b.onclick = () => {
+    if (mode === "exposure") { b.disabled = true; b.textContent = "Scanning…"; VN.scan(); }
+    else if (s.pihole) { panelNode = { id: "z:pihole", mode, n: { kind: "status", label: "Pi-hole" } }; renderPanel(); $("panel").classList.add("open"); }
+    else VN.piholeDialog();
+  };
+  const note = $("note");
+  note.hidden = !(mode === "exposure" && m.scanNote && !m.empty);
+  if (!note.hidden) note.textContent = "Devices that have not been scanned yet are missing from this diagram. Scan all ports to include them.";
+  const lg = $("legend");
+  if (m.empty) lg.innerHTML = "";
+  else if (mode === "exposure") lg.innerHTML = RISK.map(r => `<span><i style="background:${r.color}"></i>${r.label}</span>`).reverse().join("");
+  else if (mode === "dns") lg.innerHTML = `<span><i style="background:var(--vn-high)"></i>Blocked by Pi-hole</span><span>Other colours: one per device</span>`;
+  else lg.innerHTML = `<span>Colours: one per app</span><span>Hover a band or a bar to trace it, click a bar for details</span>`;
+}
+
+function render(force) {
+  if (!snap || !VN.learn) return;
+  const m = buildModel(snap);
+  chrome(m, snap);
+  const empty = $("empty");
+  if (m.empty) {
+    clearAll(); geom = null;
+    svg.style.display = "none"; empty.hidden = false;
+    empty.innerHTML = `<h2>${E(m.empty.title)}</h2><p>${E(m.empty.text)}</p>${m.empty.learn ? VN.learnBlock(m.empty.learn) : ""}${m.empty.action ? `<button class="btn primary" id="emptyBtn">${E(m.empty.action[0])}</button>` : ""}`;
+    if (m.empty.action) $("emptyBtn").onclick = e => { m.empty.action[1](); if (mode === "exposure") { e.target.disabled = true; e.target.textContent = "Scanning…"; } };
+    return;
+  }
+  svg.style.display = ""; empty.hidden = true;
+  const key = mode + "|" + topN;
+  const W = Math.max(560, $("stage").clientWidth);
+  geom = layout(m, W, force ? null : prevOrder[key]);
+  prevOrder[key] = geom.order;
+  draw(geom);
+}
+
+document.querySelectorAll(".segc button").forEach(b => b.onclick = () => {
+  if (b.dataset.mode === mode) return;
+  mode = b.dataset.mode; history.replaceState(null, "", "#" + mode);
+  clearAll(); render(true);
+});
+$("topN").value = String(topN);
+$("topN").onchange = e => { topN = +e.target.value; try { localStorage.setItem("vn-flow-topn", topN); } catch (err) { /* storage blocked */ } render(true); };
+$("tidy").onclick = () => render(true);
+let rz = 0;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => render(false), 150); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["traffic", "dns", "exposure"].includes(h) && h !== mode) { mode = h; clearAll(); render(true); } });
+$("views").innerHTML = VN.viewLinks("flow.html");
+
+VN.start(s => {
+  snap = s;
+  // Hold the layout still under the pointer, but not for long: a parked cursor must not freeze the view.
+  if (hovering && (!pending || Date.now() - pendingSince < 12000)) {
+    if (!pending) pendingSince = Date.now();
+    pending = true; $("job").textContent = VN.jobText(s); return;
+  }
+  pending = false;
+  render(false);
+  if (panelNode && $("panel").classList.contains("open") && !$("panel").contains(document.activeElement)) renderPanel();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+config.json
+data/oui.csv
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+data/devices.json
+build/
+dist/
+*.spec.bak
+data/*.log
+.claude/.cc-writes/
+.claude/settings.local.json

@@ -1,0 +1,82 @@
+# VisualNetwork
+
+Local web app that shows everything on your network: each device on the LAN, every port open on this computer and the program behind it, who each app talks to on the internet, Pi-hole DNS activity per device, and a basic vulnerability scan. Runs on macOS and Windows (Linux mostly works).
+
+Five views share one backend and the same live data; each links to the others:
+
+| Page | Style | Good for |
+|---|---|---|
+| `constellation.html` | Dark force graph with animated traffic, list drawers (devices, ports, findings, activity, DNS, learn) that fly the graph to what you click | Exploring |
+| `console.html` | Dashboard: KPI tiles, sortable tables, activity log, findings export | Investigating |
+| `orbit.html` | Radial rings (computer, apps, LAN, internet) with plain-English notes, a guided tour and a quiz | Learning |
+| `pulse.html` | Live timeline: bandwidth, connection lifetimes per app, device and scan events, DNS | Watching |
+| `flow.html` | Sankey: apps to ports to organisations, devices to DNS domains, devices to exposed services | Seeing where traffic goes |
+
+## Run
+
+Needs Python 3.10+ and `psutil`. The native window also needs `pywebview`.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py             # browser version, opens http://127.0.0.1:8765
+.venv/bin/python app.py             # same app in its own window
+.venv/bin/python run.py --demo      # sample home network, no scanning
+sudo .venv/bin/python run.py        # macOS: also see ports owned by system processes
+```
+
+Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it off). Known devices are remembered in `data/devices.json`: anything that joins after the first sweep is marked new until you mark it known, and devices that stop answering stay on the map as offline.
+
+On Windows, run from an Administrator terminal to see every process's ports.
+
+## Desktop app
+
+```bash
+.venv/bin/pip install pyinstaller pillow
+.venv/bin/python build.py
+```
+
+This builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-mac.zip` on macOS (`dist/VisualNetwork/VisualNetwork.exe` and a zip on Windows). Drag the app to Applications. It keeps its settings, device list and vendor database in `~/Library/Application Support/VisualNetwork` (`%APPDATA%\VisualNetwork` on Windows).
+
+On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. The build is signed ad hoc, not notarized, so a copy downloaded from elsewhere needs right-click > Open the first time. Rebuilding changes the signature, and macOS may ask for Local Network access again.
+
+## What it collects
+
+- **This computer**: interfaces, listening TCP/UDP sockets and whether they are bound to all interfaces (reachable from the LAN), established connections with the owning process, firewall state. Uses `psutil`; on macOS without sudo, processes owned by other users are hidden and the UI says how many.
+- **LAN devices**: ping sweep of the local /24, the OS ARP table, mDNS/Bonjour service browsing, SSDP/UPnP (with the device description XML), reverse DNS. MAC vendors come from the IEEE OUI registry, downloaded once to `data/oui.csv`. Randomized ("private Wi-Fi") MACs are detected. Device type is guessed from services, vendor and open ports.
+- **Remote hosts**: reverse DNS, grouped into organisations by name and well-known IP ranges.
+- **Pi-hole**: v6 REST API (password or app password) or v5 `api.php` (API token). Per-device query counts and the domains each device looked up, blocked ones marked. Settings live in `config.json` (mode 600, gitignored).
+- **Vulnerability checks**: TCP connect scan of 45 common ports on private addresses only, banner grabbing, HTTP `HEAD` for server headers and Basic auth over plain HTTP, rules for Telnet, exposed databases, RDP, ADB, RTSP cameras, UPnP on the router, old OpenSSH, embedded web servers. If `nmap` is installed, a per-device deep scan runs `nmap -sV --script vulners` for CVE lookups.
+- **History**: a background sampler records connections and listening ports opening and closing, devices joining, leaving and changing IP, scans, and throughput every 3 seconds for the last hour (`/api/history?since=`).
+
+## Security of the app itself
+
+- Binds to `127.0.0.1` only.
+- Rejects requests whose `Host` header is not localhost (blocks DNS rebinding).
+- POST endpoints require an `X-VisualNetwork: 1` header, which other websites cannot send without a CORS preflight the server never approves.
+- Port scans refuse public IP addresses.
+
+## Layout
+
+```
+run.py                     entry point (browser)
+app.py                     entry point (native window via pywebview)
+build.py, VisualNetwork.spec  PyInstaller packaging for .app / .exe
+assets/                    app icon (SVG source and 1024 px PNG)
+visualnetwork/server.py    HTTP server, job runner, snapshot assembly
+visualnetwork/paths.py     where files live (project folder, or the user data folder when packaged)
+visualnetwork/local.py     interfaces, sockets, processes, gateway, firewall
+visualnetwork/discover.py  ping sweep, ARP, mDNS, SSDP, OUI, device classification
+visualnetwork/scan.py      port scan, banners, findings, nmap
+visualnetwork/pihole.py    Pi-hole v5/v6 client
+visualnetwork/knowledge.py port reference and glossary used by the UI
+visualnetwork/history.py   background sampler, event log, throughput series
+visualnetwork/demo.py      sample network for --demo
+static/common.js|css       shared data layer, detail panels, icons
+static/*.html              launcher (index.html) and the five views
+```
+
+## Open
+
+- The macOS app is not notarized (needs an Apple Developer ID). The Windows build has not been made or tested.
+- Sweeps are limited to a /24; larger subnets sweep only the /24 around this computer.
+- Windows path is written against `netstat`/`route`/`arp` output formats but has not been run on Windows yet.

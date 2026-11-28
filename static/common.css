@@ -1,0 +1,65 @@
+/* Shared pieces (detail panels, chips, dialog). Each mockup sets the --vn-* tokens. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+
+.vn-detail { color: var(--vn-fg); font-size: 13px; line-height: 1.5; }
+.vn-detail-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.vn-detail-head svg { color: var(--vn-accent); flex: none; }
+.vn-detail-head h2 { margin: 0; font-size: 18px; line-height: 1.2; word-break: break-word; }
+.vn-detail-head p { margin: 2px 0 0; color: var(--vn-muted); }
+.vn-detail section { border-top: 1px solid var(--vn-line); padding: 12px 0; }
+.vn-detail h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--vn-muted); font-weight: 600; }
+.vn-detail p { margin: 0 0 6px; }
+.vn-kv { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.vn-kv span { color: var(--vn-muted); flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-kv b, .vn-kv code { font-weight: 500; text-align: right; word-break: break-all; }
+.vn-kv code, .vn-code, .vn-pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.vn-code { display: block; padding: 6px 8px; background: var(--vn-inset); border-radius: 6px; word-break: break-all; }
+.vn-pre { white-space: pre-wrap; max-height: 320px; overflow: auto; background: var(--vn-inset); padding: 8px; border-radius: 6px; }
+.vn-muted { color: var(--vn-muted); }
+.vn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.vn-actions button { background: var(--vn-inset); color: var(--vn-fg); border: 1px solid var(--vn-line); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+.vn-actions button:hover:not(:disabled) { border-color: var(--vn-accent); }
+
+.vn-chips, .vn-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.vn-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 999px; font: 600 12px ui-monospace, Menlo, monospace; background: var(--vn-inset); border: 1px solid var(--vn-line); cursor: help; }
+.vn-chip small { font: 500 11px system-ui, sans-serif; color: var(--vn-muted); }
+.vn-chip.risk1 { border-color: var(--vn-low); }
+.vn-chip.risk2 { border-color: var(--vn-medium); color: var(--vn-medium); }
+.vn-chip.risk3 { border-color: var(--vn-high); color: var(--vn-high); background: color-mix(in srgb, var(--vn-high) 12%, transparent); }
+.vn-tag { font: 12px ui-monospace, Menlo, monospace; padding: 2px 6px; border-radius: 4px; background: var(--vn-inset); }
+
+.vn-learn { display: flex; gap: 8px; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--vn-accent) 10%, transparent); font-size: 12px; }
+.vn-learn svg { flex: none; color: var(--vn-accent); margin-top: 2px; }
+
+.vn-finding { display: flex; gap: 10px; padding: 8px 0; }
+.vn-finding + .vn-finding { border-top: 1px dashed var(--vn-line); }
+.vn-finding p { margin: 2px 0 0; color: var(--vn-muted); }
+.vn-sev { flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; min-width: 58px; text-align: center; }
+.sev-high .vn-sev { background: var(--vn-high); color: #fff; }
+.sev-medium .vn-sev { background: var(--vn-medium); color: #1a1200; }
+.sev-low .vn-sev { background: var(--vn-low); color: #fff; }
+.sev-info .vn-sev { background: var(--vn-inset); color: var(--vn-muted); }
+
+.vn-dnslist { max-height: 260px; overflow: auto; }
+.vn-dns { display: flex; justify-content: space-between; font: 12px ui-monospace, Menlo, monospace; padding: 2px 0; }
+.vn-dns.blocked span { color: var(--vn-high); text-decoration: line-through; }
+
+.vn-dialog { border: 1px solid var(--vn-line); border-radius: 12px; background: var(--vn-panel); color: var(--vn-fg); max-width: 440px; width: calc(100% - 32px); padding: 20px; }
+.vn-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.vn-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.vn-dialog p { font-size: 13px; color: var(--vn-muted); }
+.vn-dialog label { display: block; font-size: 12px; margin: 10px 0; color: var(--vn-muted); }
+.vn-dialog input { display: block; width: 100%; margin-top: 4px; padding: 8px; border-radius: 6px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); font: inherit; }
+.vn-dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; margin: 16px 0 0; }
+.vn-dialog menu button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); }
+.vn-dialog menu .primary { background: var(--vn-accent); border-color: var(--vn-accent); color: var(--vn-on-accent, #fff); }
+.vn-msg { min-height: 1.2em; }
+
+.vn-bar { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; margin: 2px 0; font-size: 12px; border-radius: 4px; overflow: hidden; }
+.vn-bar i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--vn-accent) 18%, transparent); }
+.vn-bar.blocked i { background: color-mix(in srgb, var(--vn-high) 20%, transparent); }
+.vn-bar span, .vn-bar b { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-bar b { font-weight: 600; flex: none; }

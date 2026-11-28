@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Orbit</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --vn-bg: #f5f0e6; --vn-panel: #fbf8f2; --vn-fg: #2b2722; --vn-muted: #807667; --vn-line: #e2d9c8; --vn-inset: #efe8da;
+    --vn-accent: #2f7d7a; --vn-high: #c4453a; --vn-medium: #c98a1b; --vn-low: #4f6fa8;
+    --ring: #d9cfbb; --app: #7a5ea8; --lan: #2f7d7a; --net: #b8643c; --self: #2b2722; --new: #d0632f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --vn-bg: #1b1916; --vn-panel: #23201c; --vn-fg: #ece4d6; --vn-muted: #a39887; --vn-line: #3a352e; --vn-inset: #2c2823;
+    --vn-accent: #5fb3ae; --vn-high: #e5675b; --vn-medium: #e0a843; --vn-low: #8aa6d8; --ring: #3d382f; --app: #b39ae0; --lan: #5fb3ae; --net: #e08a5c; --self: #ece4d6; --new: #f08a52; } }
+  :root[data-theme="dark"] {
+    --vn-bg: #1b1916; --vn-panel: #23201c; --vn-fg: #ece4d6; --vn-muted: #a39887; --vn-line: #3a352e; --vn-inset: #2c2823;
+    --vn-accent: #5fb3ae; --vn-high: #e5675b; --vn-medium: #e0a843; --vn-low: #8aa6d8; --ring: #3d382f; --app: #b39ae0; --lan: #5fb3ae; --net: #e08a5c; --self: #ece4d6; --new: #f08a52; }
+  body { background: var(--vn-bg); color: var(--vn-fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px 18px; padding: 20px 32px 0; flex-wrap: wrap; }
+  header .title { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { font: 600 30px/1 var(--serif); margin: 0; letter-spacing: -.01em; }
+  header h1 em { color: var(--vn-accent); font-style: italic; }
+  header .meta { color: var(--vn-muted); font-size: 13px; }
+  nav.views { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--vn-line); border-radius: 999px; }
+  nav.views a { color: var(--vn-muted); text-decoration: none; font-size: 13px; padding: 4px 11px; border-radius: 999px; }
+  nav.views a:hover { color: var(--vn-fg); }
+  nav.views a[aria-current] { background: var(--vn-fg); color: var(--vn-bg); }
+  header .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header button, .pill { background: none; border: 1px solid var(--vn-fg); color: var(--vn-fg); padding: 6px 14px; border-radius: 999px; font-size: 13px; }
+  header button.primary, .pill.primary { background: var(--vn-fg); color: var(--vn-bg); }
+  header button:hover, .pill:hover { background: var(--vn-fg); color: var(--vn-bg); }
+  .job { font-size: 12px; color: var(--vn-accent); font-style: italic; }
+
+  .stage { position: relative; display: grid; place-items: center; padding: 8px; min-height: 660px; overflow: hidden; }
+  svg#orbit { width: 100%; max-width: 980px; height: auto; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+  svg#orbit.panning { cursor: grabbing; }
+  .ring { fill: none; stroke: var(--ring); transition: stroke .2s, stroke-width .2s; }
+  .ring.hl { stroke: var(--vn-accent); stroke-width: 2.5; }
+  .ringlabel { font: italic 13px var(--serif); fill: var(--vn-muted); }
+  .node { cursor: pointer; transition: opacity .2s; }
+  .node circle.b { stroke-width: 1.6; }
+  .node text { font-size: 11px; fill: var(--vn-fg); pointer-events: none; }
+  .node.dim, .edge.dim { opacity: .12; }
+  .node.hl circle.b { stroke-width: 3.2; filter: drop-shadow(0 0 5px var(--vn-accent)); }
+  .node.hl text { font-weight: 600; }
+  .node.sel circle.b { stroke: var(--vn-fg); stroke-width: 3; }
+  .node.offline { opacity: .5; }
+  .node.offline.dim { opacity: .1; }
+  .node.offline circle.b { stroke-dasharray: 3 3; fill: none; }
+  .newring { fill: none; stroke: var(--new); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; pointer-events: none; }
+  @keyframes pulse { 0% { opacity: .95; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.7); } }
+  @media (prefers-reduced-motion: reduce) { .newring { animation: none; opacity: .8; } }
+  .edge { fill: none; stroke-width: 1.1; opacity: .45; transition: opacity .2s; pointer-events: none; }
+  .edge.on { opacity: .95; stroke-width: 1.8; }
+
+  .zoomctl { position: absolute; top: 12px; right: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .zoomctl button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--vn-line); background: var(--vn-panel); color: var(--vn-fg); font-size: 15px; line-height: 1; }
+  .zoomctl button:hover { border-color: var(--vn-fg); }
+  .spotchip { position: absolute; top: 12px; left: 18px; background: var(--vn-panel); border: 1px solid var(--vn-accent); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; max-width: calc(100% - 90px); }
+  .spotchip[hidden], .tourcard[hidden] { display: none; }
+  .spotchip button { border: 0; background: var(--vn-inset); color: var(--vn-fg); border-radius: 999px; width: 22px; height: 22px; }
+  .note { position: absolute; left: 24px; bottom: 20px; font-size: 12px; color: var(--vn-muted); max-width: 360px; }
+  .key { display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: flex-end; position: absolute; right: 24px; bottom: 20px; font-size: 12px; color: var(--vn-muted); max-width: 380px; }
+  .key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .key i.new { background: none; border: 2px solid var(--new); width: 11px; height: 11px; vertical-align: -1px; }
+  .key i.off { background: none; border: 1.5px dashed var(--lan); width: 11px; height: 11px; vertical-align: -1px; opacity: .7; }
+  .stage.touring .note, .stage.touring .key { visibility: hidden; }
+
+  .tourcard { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(540px, calc(100% - 32px)); background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .18); padding: 16px 18px 14px; }
+  .tourcard .tstep { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--vn-muted); display: flex; gap: 4px; align-items: center; }
+  .tourcard .dots { margin-left: auto; display: flex; gap: 4px; }
+  .tourcard .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--vn-line); }
+  .tourcard .dots i.on { background: var(--vn-accent); }
+  .tourcard h3 { font: 600 21px var(--serif); margin: 4px 0 6px; }
+  .tourcard .ttext { font-size: 14px; }
+  .tourcard .ttext p { margin: 0 0 8px; }
+  .tourcard .ttext .gl { color: var(--vn-muted); font-size: 13px; }
+  .tourcard .tnav { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .tourcard .tnav .end { margin-right: auto; border-color: transparent; color: var(--vn-muted); padding-left: 0; }
+  .tourcard .tnav .end:hover { background: none; color: var(--vn-fg); }
+
+  aside { border-left: 1px solid var(--vn-line); padding: 18px 26px 40px; background: var(--vn-panel); overflow: auto; max-height: 100vh; position: sticky; top: 0; }
+  aside h2 { font: 600 20px var(--serif); margin: 22px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  aside h2 small { font: 400 12px system-ui, sans-serif; color: var(--vn-muted); margin-left: 6px; }
+  .notes p { margin: 0 0 10px; padding-left: 14px; border-left: 2px solid var(--vn-line); }
+  .changes p { margin: 0 0 8px; padding-left: 14px; border-left: 2px solid var(--vn-accent); }
+  .changes p time { display: block; font-size: 11px; color: var(--vn-muted); }
+  .lesson { background: var(--vn-inset); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .lesson b { font-family: var(--serif); font-size: 16px; display: block; margin-bottom: 4px; }
+  .linkbtn { background: none; border: 0; color: var(--vn-accent); padding: 0; font-size: 13px; }
+  .linkbtn:hover { text-decoration: underline; }
+  .lesson .row { display: flex; gap: 16px; margin-top: 8px; }
+  .ticker { font: 12px ui-monospace, Menlo, monospace; max-height: 220px; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
+  .ticker div { display: flex; gap: 8px; padding: 2px 0; white-space: nowrap; }
+  .ticker .who { color: var(--vn-muted); width: 110px; overflow: hidden; text-overflow: ellipsis; flex: none; }
+  .ticker .blk { color: var(--vn-high); text-decoration: line-through; }
+  .back { background: none; border: 0; color: var(--vn-accent); padding: 0; margin-bottom: 10px; font-size: 13px; }
+  .sevrow { display: flex; gap: 6px; margin: 8px 0; }
+  .sevrow span { flex: 1; text-align: center; padding: 8px 4px; border-radius: 8px; background: var(--vn-inset); font-size: 12px; color: var(--vn-muted); }
+  .sevrow b { display: block; font: 600 22px var(--serif); color: var(--vn-fg); }
+  .sevrow .h b { color: var(--vn-high); } .sevrow .m b { color: var(--vn-medium); }
+
+  .devrow { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--vn-line); }
+  .devrow .ic { color: var(--lan); flex: none; }
+  .devrow .ic.new { color: var(--new); }
+  .devrow .ic.off { opacity: .5; }
+  .devrow .who { flex: 1; min-width: 0; cursor: pointer; }
+  .devrow .who b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .devrow .who span { font-size: 12px; color: var(--vn-muted); }
+  .devrow button, .smallbtn { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); flex: none; }
+  .devrow button:hover, .smallbtn:hover { border-color: var(--vn-fg); }
+
+  .tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--vn-line); }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--vn-muted); padding: 6px 10px; font-size: 14px; margin-bottom: -1px; }
+  .tabs button.on { color: var(--vn-fg); border-bottom-color: var(--vn-accent); }
+  .cardlist { display: grid; gap: 10px; }
+  .lcard { background: var(--vn-inset); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .lcard h4 { font: 600 16px var(--serif); margin: 0 0 4px; }
+  .lcard p { margin: 0 0 6px; }
+  .lcard .risk { color: var(--vn-high); font-size: 13px; }
+  .lcard .seen { font-size: 12px; color: var(--vn-muted); }
+  .lcard .vn-chip { margin-bottom: 6px; }
+  .lfilter { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; font-size: 13px; color: var(--vn-muted); }
+  .lfilter input[type=search] { flex: 1; min-width: 140px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); font: inherit; }
+  .quiz .q { font: 600 19px/1.35 var(--serif); margin: 8px 0 12px; }
+  .quiz .opts { display: grid; gap: 8px; }
+  .quiz .opts button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); font-size: 14px; }
+  .quiz .opts button:hover:not(:disabled) { border-color: var(--vn-fg); }
+  .quiz .opts button:disabled { cursor: default; opacity: 1; }
+  .quiz .opts button.right { border-color: var(--lan); background: color-mix(in srgb, var(--lan) 18%, var(--vn-inset)); }
+  .quiz .opts button.wrong { border-color: var(--vn-high); background: color-mix(in srgb, var(--vn-high) 15%, var(--vn-inset)); }
+  .quiz .verdict { margin: 12px 0; padding: 12px 14px; border-radius: 10px; background: var(--vn-inset); font-size: 14px; }
+  .quiz .verdict b.ok { color: var(--lan); } .quiz .verdict b.no { color: var(--vn-high); }
+  .score { display: flex; gap: 6px; margin-bottom: 6px; }
+  .score span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; background: var(--vn-inset); font-size: 11px; color: var(--vn-muted); }
+  .score b { display: block; font: 600 18px var(--serif); color: var(--vn-fg); }
+
+  /* Wide layout: the map fills the window height so the tour card and key stay on screen. */
+  @media (min-width: 1001px) {
+    .wrap { height: 100vh; min-height: 620px; grid-template-rows: auto minmax(0, 1fr); }
+    .stage { min-height: 0; height: 100%; }
+    svg#orbit { height: 100%; max-width: none; }
+    aside { position: static; max-height: none; min-height: 0; margin-top: 12px; }
+  }
+  @media (max-width: 1000px) {
+    .wrap { grid-template-columns: 1fr; }
+    aside { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--vn-line); padding: 18px 16px 40px; }
+    .stage { min-height: 0; }
+    .note, .key { position: static; margin: 8px 16px; justify-content: flex-start; max-width: none; }
+    header { padding: 16px 16px 0; }
+    header .acts { margin-left: 0; }
+    .tourcard { position: relative; left: auto; bottom: auto; transform: none; margin: 8px auto 0; }
+    .stage.touring .note, .stage.touring .key { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title"><h1>Your network, <em>in orbit</em></h1><span class="meta" id="meta"></span></div>
+    <nav class="views" id="views" aria-label="Views"></nav>
+    <div class="acts"><span class="job" id="job"></span>
+      <button class="primary" id="bTour">Take the tour</button><button id="bLib">Lessons</button>
+      <button id="bDisc">Discover</button><button id="bScan">Scan ports</button><button id="bPi">Pi-hole</button>
+      <button id="bTheme" title="Switch light and dark" aria-label="Switch light and dark">◐</button></div>
+  </header>
+  <div class="stage" id="stage">
+    <svg id="orbit" viewBox="-560 -560 1120 1120" role="img" aria-label="Radial map of this computer, its apps, local devices and internet services"></svg>
+    <div class="zoomctl"><button id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button id="zReset" title="Reset view" aria-label="Reset view">⟲</button></div>
+    <div class="spotchip" id="spot" hidden><span id="spotLabel"></span><button id="spotX" aria-label="Clear highlight">×</button></div>
+    <div class="tourcard" id="tour" hidden></div>
+    <div class="note" id="note">Hover anything to trace who it talks to; click to read about it. Scroll to zoom, drag to pan, double-click to reset. Rings from the centre: this computer, its apps, devices on your network, the internet.</div>
+    <div class="key"><span><i style="background:var(--app)"></i>apps</span><span><i style="background:var(--lan)"></i>local devices</span><span><i style="background:var(--net)"></i>internet</span><span><i style="background:var(--vn-high)"></i>findings</span><span><i class="new"></i>new device</span><span><i class="off"></i>offline</span></div>
+  </div>
+  <aside id="side"></aside>
+</div>
+
+<script src="common.js"></script>
+<script src="orbit.js"></script>
+</body>
+</html>

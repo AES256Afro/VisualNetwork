@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Pulse</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --vn-bg: #090c10; --vn-panel: #0e131a; --vn-fg: #d2dae4; --vn-muted: #6c7a8b; --vn-line: #1a232e; --vn-inset: #131a23;
+    --vn-accent: #3ddc97; --vn-on-accent: #03140c; --vn-high: #ff5d73; --vn-medium: #f5a524; --vn-low: #4ea1ff;
+    --recv: #3ddc97; --sent: #4ea1ff; --conn: #f5a524; --lan: #3ddc97; --pub: #4ea1ff; --vpn: #b48cff; --dns: #5fb8c9; --grid: #151d27;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  body { background: var(--vn-bg); color: var(--vn-fg); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; border-bottom: 1px solid var(--vn-line); background: linear-gradient(#0d1218, #0a0e13); }
+  .brand { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--mono); letter-spacing: .2em; }
+  .brand small { font: 12px var(--mono); letter-spacing: 0; color: var(--vn-muted); }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--vn-muted); }
+  .led.on { background: var(--recv); box-shadow: 0 0 8px var(--recv); animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  nav.views { display: flex; gap: 2px; background: var(--vn-inset); border: 1px solid var(--vn-line); border-radius: 6px; padding: 2px; flex-wrap: wrap; }
+  nav.views a { color: var(--vn-muted); text-decoration: none; padding: 4px 9px; border-radius: 4px; font-size: 12px; }
+  nav.views a:hover { color: var(--vn-fg); }
+  nav.views a[aria-current] { background: var(--vn-line); color: var(--vn-fg); }
+  .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { font: 12px var(--mono); color: var(--vn-fg); background: var(--vn-inset); border: 1px solid var(--vn-line); border-radius: 6px; padding: 5px 10px; display: inline-flex; gap: 7px; align-items: center; }
+  .btn:hover { border-color: var(--vn-muted); }
+  .btn.live { border-color: color-mix(in srgb, var(--recv) 50%, transparent); }
+  .seg { display: flex; border: 1px solid var(--vn-line); border-radius: 6px; overflow: hidden; }
+  .seg button { font: 12px var(--mono); background: var(--vn-inset); color: var(--vn-muted); border: 0; padding: 5px 10px; }
+  .seg button + button { border-left: 1px solid var(--vn-line); }
+  .seg button.on { background: var(--vn-line); color: var(--vn-fg); }
+  .meters { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
+  .meter span { display: block; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--vn-muted); }
+  .meter b { font: 600 15px var(--mono); font-variant-numeric: tabular-nums; }
+  .meter.recv b { color: var(--recv); } .meter.sent b { color: var(--sent); } .meter.conn b { color: var(--conn); }
+  .job { font: 11px var(--mono); color: var(--vn-accent); }
+  main { padding: 12px 16px 28px; display: grid; gap: 12px; }
+  .panel { background: var(--vn-panel); border: 1px solid var(--vn-line); border-radius: 8px; position: relative; min-width: 0; }
+  .scope { overflow: hidden; }
+  canvas { display: block; width: 100%; touch-action: none; }
+  .readout { position: absolute; pointer-events: none; background: rgb(8 11 15 / .94); border: 1px solid var(--vn-line); border-radius: 6px; padding: 6px 9px; font: 11px/1.55 var(--mono); z-index: 2; max-width: 340px; white-space: nowrap; }
+  .readout .r { color: var(--recv); } .readout .s { color: var(--sent); } .readout .c { color: var(--conn); }
+  .readout .h { white-space: normal; color: var(--vn-fg); border-top: 1px solid var(--vn-line); margin-top: 4px; padding-top: 4px; }
+  .empty { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); max-width: 420px; text-align: center; font: 12px/1.6 var(--mono); color: var(--vn-muted); background: rgb(8 11 15 / .85); border: 1px dashed var(--vn-line); border-radius: 8px; padding: 10px 14px; }
+  .ovwrap canvas { cursor: grab; }
+  .hint { font: 11px var(--mono); color: var(--vn-muted); padding: 0 12px 8px; }
+  .logbar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--vn-line); flex-wrap: wrap; }
+  .logbar h2 { font: 600 11px var(--mono); letter-spacing: .16em; margin: 0 6px 0 0; color: var(--vn-muted); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: 11px var(--mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--vn-line); background: none; color: var(--vn-muted); display: inline-flex; gap: 6px; align-items: center; }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; opacity: .35; }
+  .chip b { font-weight: 500; color: var(--vn-muted); }
+  .chip.on { color: var(--vn-fg); border-color: #2a3543; }
+  .chip.on i { opacity: 1; }
+  #q { background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 6px; padding: 5px 9px; font: 12px var(--mono); width: 200px; }
+  .rangeinfo { font: 11px var(--mono); color: var(--vn-muted); margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .rangeinfo.set { color: var(--vn-accent); }
+  .rangeinfo button { font: 11px var(--mono); background: none; border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 4px; padding: 2px 7px; }
+  .rows { max-height: 440px; overflow: auto; font: 12px/1.45 var(--mono); position: relative; }
+  .row { display: grid; grid-template-columns: 66px 74px minmax(0, 1fr); gap: 10px; padding: 4px 12px; cursor: pointer; border-bottom: 1px solid rgb(255 255 255 / .025); }
+  .row:hover { background: var(--vn-inset); }
+  .row time { color: var(--vn-muted); }
+  .row .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font: 10px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 0 6px; border-radius: 3px; text-align: center; align-self: start; white-space: nowrap; }
+  .t-conn_open { color: var(--pub); background: rgb(78 161 255 / .12); }
+  .t-conn_close { color: var(--vn-muted); background: rgb(255 255 255 / .05); }
+  .t-listen_open { color: var(--vn-medium); background: rgb(245 165 36 / .12); }
+  .t-listen_close { color: var(--vn-muted); background: rgb(245 165 36 / .05); }
+  .t-device_new { color: var(--vn-high); background: rgb(255 93 115 / .14); }
+  .t-device_online { color: var(--lan); background: rgb(61 220 151 / .12); }
+  .t-device_offline { color: var(--vn-muted); background: rgb(255 255 255 / .05); }
+  .t-device_moved { color: var(--pub); background: rgb(78 161 255 / .12); }
+  .t-scan, .t-discovery { color: var(--lan); background: rgb(61 220 151 / .1); }
+  .t-dns { color: var(--dns); background: rgb(95 184 201 / .1); }
+  .t-dns.blocked { color: var(--vn-high); background: rgb(255 93 115 / .12); }
+  .logfoot { font: 11px var(--mono); color: var(--vn-muted); padding: 8px 12px; border-top: 1px solid var(--vn-line); display: flex; justify-content: space-between; gap: 8px; }
+  .pill { position: sticky; top: 6px; margin: 0 auto; display: none; width: max-content; font: 11px var(--mono); background: var(--vn-accent); color: var(--vn-on-accent); border: 0; border-radius: 999px; padding: 3px 10px; z-index: 1; }
+  .pill.show { display: block; }
+  .nolog { padding: 18px 12px; color: var(--vn-muted); font: 12px var(--mono); }
+  aside#panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(430px, 100%); background: var(--vn-panel); border-left: 1px solid var(--vn-line); padding: 18px; overflow: auto; transform: translateX(100%); transition: transform .2s ease; z-index: 20; box-shadow: -14px 0 30px rgb(0 0 0 / .45); }
+  aside#panel.open { transform: none; }
+  aside .close { float: right; position: sticky; top: 0; background: var(--vn-inset); color: var(--vn-fg); border: 1px solid var(--vn-line); border-radius: 6px; width: 28px; height: 28px; z-index: 1; }
+  .evhead { border: 1px solid var(--vn-line); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; background: var(--vn-inset); font-size: 13px; }
+  .evhead .top { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font: 11px var(--mono); color: var(--vn-muted); }
+  .evhead > b { display: block; margin-bottom: 6px; word-break: break-word; }
+  .linkbtn { margin-top: 8px; background: none; border: 1px solid var(--vn-line); color: var(--vn-accent); border-radius: 6px; padding: 4px 9px; font: 12px var(--mono); }
+  @media (max-width: 760px) {
+    header.bar { position: static; }
+    .meters { margin-left: 0; width: 100%; justify-content: space-between; gap: 10px; }
+    main { padding: 10px; }
+    .row { grid-template-columns: 58px 66px minmax(0, 1fr); gap: 6px; padding: 4px 8px; }
+    #q { width: 100%; }
+    .rangeinfo { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="led on" id="led"></span>PULSE<small id="host"></small></div>
+  <nav class="views" id="views" aria-label="Views"></nav>
+  <div class="ctl">
+    <button class="btn live" id="bLive" title="Pause or follow live data (Space)">Live</button>
+    <div class="seg" id="win" role="group" aria-label="Time window">
+      <button data-w="300">5 min</button><button data-w="900" class="on">15 min</button><button data-w="3600">1 h</button>
+    </div>
+    <button class="btn" id="bDisc" title="Sweep the LAN for devices now">Discover</button>
+    <span class="job" id="job"></span>
+  </div>
+  <div class="meters" id="meters"></div>
+</header>
+<main>
+  <section class="panel scope" id="scope">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty" hidden></div>
+    <div class="readout" id="readout" hidden></div>
+  </section>
+  <section class="panel ovwrap">
+    <canvas id="ov"></canvas>
+    <div class="hint">Drag the box to scrub back through history. Drag across the timeline above to select a time range. Shift + scroll pans, Space pauses.</div>
+  </section>
+  <section class="panel">
+    <div class="logbar">
+      <h2>EVENTS</h2>
+      <div class="chips" id="chips"></div>
+      <input id="q" placeholder="Search events" autocomplete="off">
+      <span class="rangeinfo" id="range"></span>
+    </div>
+    <div class="rows" id="rows"><button class="pill" id="pill">New events, show</button><div id="list"></div></div>
+    <div class="logfoot" id="logfoot"></div>
+  </section>
+</main>
+<aside id="panel" aria-label="Details"><button class="close" id="close" aria-label="Close">×</button><div id="detail"></div></aside>
+
+<script src="common.js"></script>
+<script src="pulse.js"></script>
+</body>
+</html>

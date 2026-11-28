@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualNetwork · Constellation</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    --vn-bg: #05070d; --vn-panel: rgb(13 18 30 / .86); --vn-fg: #dfe7f5; --vn-muted: #7f8aa3; --vn-line: #1f2940;
+    --vn-inset: #111a2c; --vn-accent: #5ee6ff; --vn-on-accent: #001218;
+    --vn-high: #ff4d6d; --vn-medium: #ffb547; --vn-low: #5b8cff;
+    --lan: #7cf2b0; --proc: #c49bff; --net: #5ee6ff; --self: #ffffff;
+  }
+  body { background: radial-gradient(1200px 800px at 50% 45%, #0c1426 0%, var(--vn-bg) 70%); color: var(--vn-fg); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  .glass { background: var(--vn-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--vn-line); border-radius: 12px; }
+  header { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; gap: 10px; align-items: center; pointer-events: none; flex-wrap: wrap; }
+  header > * { pointer-events: auto; }
+  .brand { padding: 9px 14px; display: flex; gap: 10px; align-items: center; }
+  .brand b { letter-spacing: .14em; font-size: 12px; }
+  .brand span { color: var(--vn-muted); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lan); box-shadow: 0 0 10px var(--lan); }
+  .tools { display: flex; gap: 6px; padding: 6px; align-items: center; flex-wrap: wrap; }
+  .tools #q { background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 8px; padding: 7px 10px; width: 190px; font: inherit; font-size: 13px; }
+  .tools button, .toggle { background: transparent; border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 8px; padding: 7px 11px; font-size: 13px; }
+  .tools button:hover { border-color: var(--vn-accent); }
+  .tools button.primary { background: var(--vn-accent); color: var(--vn-on-accent); border-color: var(--vn-accent); font-weight: 600; }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+  .toggle input { accent-color: var(--vn-accent); margin: 0; }
+  .job { color: var(--vn-accent); font-size: 12px; padding: 0 8px; }
+  aside { position: fixed; z-index: 4; top: 76px; right: 16px; bottom: 16px; width: min(400px, calc(100% - 32px)); padding: 18px; overflow: auto; transform: translateX(calc(100% + 24px)); transition: transform .25s ease; }
+  aside.open { transform: none; }
+  aside .close { position: sticky; top: 0; float: right; background: var(--vn-inset); color: var(--vn-fg); border: 1px solid var(--vn-line); border-radius: 6px; width: 28px; height: 28px; }
+  .legend { position: fixed; left: 16px; bottom: 16px; padding: 12px 14px; font-size: 12px; display: grid; gap: 6px; }
+  .legend div { display: flex; gap: 8px; align-items: center; color: var(--vn-muted); }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; }
+  .stats { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; }
+  .stats div { padding: 4px 14px; text-align: center; }
+  .stats b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--vn-muted); }
+  .stats .hot b { color: var(--vn-high); }
+  .warn { position: fixed; top: 76px; left: 16px; max-width: 340px; padding: 10px 12px; font-size: 12px; color: var(--vn-medium); }
+  .tip { position: fixed; pointer-events: none; padding: 6px 9px; font-size: 12px; border-radius: 8px; display: none; z-index: 5; max-width: 280px; }
+  .views { display: flex; gap: 2px; margin-left: 6px; }
+  .views a { color: var(--vn-muted); text-decoration: none; font-size: 12px; padding: 3px 8px; border-radius: 6px; }
+  .views a:hover { color: var(--vn-fg); }
+  .views a[aria-current] { color: var(--vn-fg); background: var(--vn-inset); }
+  .qwrap { position: relative; }
+  .qwrap small { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--vn-muted); font-size: 11px; pointer-events: none; }
+  .dock { position: fixed; z-index: 3; left: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 6px; }
+  .dock button { width: 40px; height: 40px; border-radius: 9px; background: transparent; border: 1px solid transparent; color: var(--vn-muted); position: relative; display: grid; place-items: center; }
+  .dock button:hover, .dock button.on { color: var(--vn-fg); border-color: var(--vn-line); background: var(--vn-inset); }
+  .dock button.on { color: var(--vn-accent); }
+  .dock .n { position: absolute; top: -5px; right: -5px; font: 600 10px/16px system-ui; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); }
+  .dock .n.hot { background: var(--vn-high); border-color: transparent; color: #fff; }
+  .dock .n.new { background: var(--vn-accent); border-color: transparent; color: var(--vn-on-accent); }
+  .dock button[data-label]:hover::after { content: attr(data-label); position: absolute; left: 50px; white-space: nowrap; background: var(--vn-panel); border: 1px solid var(--vn-line); padding: 4px 8px; border-radius: 6px; font-size: 12px; color: var(--vn-fg); }
+  .drawer { position: fixed; z-index: 3; left: 76px; top: 76px; bottom: 16px; width: min(380px, calc(100% - 92px)); display: flex; flex-direction: column; transform: translateX(calc(-100% - 100px)); transition: transform .25s ease; }
+  .drawer.open { transform: none; }
+  .drawer header { position: static; padding: 14px 14px 8px; display: block; pointer-events: auto; }
+  .drawer h2 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .drawer h2 button { background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 6px; font-size: 12px; padding: 4px 8px; }
+  .drawer .filter { width: 100%; background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; }
+  .drawer .chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .drawer .chips button { background: transparent; border: 1px solid var(--vn-line); color: var(--vn-muted); border-radius: 999px; font-size: 11px; padding: 3px 9px; }
+  .drawer .chips button.on { color: var(--vn-on-accent); background: var(--vn-accent); border-color: var(--vn-accent); }
+  .drawer .list { overflow: auto; padding: 0 8px 12px; flex: 1; }
+  .drawer .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--vn-muted); margin: 12px 8px 4px; }
+  .item { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .item:hover { background: var(--vn-inset); }
+  .item > svg { flex: none; }
+  .item .t { min-width: 0; flex: 1; }
+  .item .t b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .t small { display: block; color: var(--vn-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .t b[style] { overflow-wrap: anywhere; }
+  .item .when { color: var(--vn-muted); font: 11px ui-monospace, Menlo, monospace; flex: none; }
+  .tag { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; flex: none; text-transform: uppercase; }
+  .tag.new { background: var(--vn-accent); color: var(--vn-on-accent); }
+  .tag.off { border: 1px dashed var(--vn-muted); color: var(--vn-muted); }
+  .tag.high { background: var(--vn-high); color: #fff; }
+  .tag.medium { background: var(--vn-medium); color: #1a1200; }
+  .tag.exp { border: 1px solid var(--vn-medium); color: var(--vn-medium); }
+  .ev-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .toast { position: fixed; z-index: 3; bottom: 104px; left: 50%; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 8px 10px 8px 14px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+  .toast b { color: var(--vn-accent); }
+  .toast button { background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 6px; font-size: 12px; padding: 4px 9px; }
+  .toast button.primary { background: var(--vn-accent); color: var(--vn-on-accent); border-color: var(--vn-accent); }
+  .stats div.click { cursor: pointer; border-radius: 8px; }
+  .stats div.click:hover { background: var(--vn-inset); }
+  .stats svg { display: block; margin: 2px auto 0; }
+  body.drawer-open .legend, body.drawer-open .warn, body.drawer-open .toast { display: none; }
+  @media (max-width: 1100px) { .legend { display: none; } }
+  @media (max-width: 720px) { .stats { display: none; } .tools input { width: 130px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+  <div class="glass brand"><span class="dot"></span><b>CONSTELLATION</b><span id="hostname"></span><nav class="views" id="views"></nav></div>
+  <div class="glass tools">
+    <span class="qwrap"><input id="q" placeholder="Search, Enter to jump" autocomplete="off"><small id="qn"></small></span>
+    <label class="toggle"><input type="checkbox" id="fLan" checked>LAN</label>
+    <label class="toggle"><input type="checkbox" id="fProc" checked>Apps</label>
+    <label class="toggle"><input type="checkbox" id="fNet" checked>Internet</label>
+    <label class="toggle"><input type="checkbox" id="fAll">Every server</label>
+    <button id="bDisc" class="primary">Discover devices</button>
+    <button id="bScan">Scan ports</button>
+    <button id="bPi">Pi-hole</button>
+    <button id="bFit" title="Fit graph to window (F)">Fit</button>
+    <span class="job" id="job"></span>
+  </div>
+</header>
+<div class="glass warn" id="warn" hidden></div>
+<div class="glass toast" id="toast" hidden></div>
+<nav class="glass dock" id="dock" aria-label="Lists"></nav>
+<div class="glass drawer" id="drawer"><header><h2 id="dTitle"></h2><div id="dTools"></div></header><div class="list" id="dList"></div></div>
+<aside class="glass" id="panel"><button class="close" id="close" aria-label="Close">×</button><div id="detail"></div></aside>
+<div class="glass legend">
+  <div><i style="border-color:var(--self)"></i>This computer</div>
+  <div><i style="border-color:var(--lan)"></i>Device on your network</div>
+  <div><i style="border-color:var(--proc)"></i>App with network activity</div>
+  <div><i style="border-color:var(--net)"></i>Internet organisation / server</div>
+  <div><i style="border-color:var(--vn-high);background:var(--vn-high)"></i>Has security findings</div>
+  <div><i style="border-color:var(--vn-accent);border-style:dashed"></i>New since baseline</div>
+  <div><i style="border-color:var(--vn-muted);border-style:dotted;opacity:.6"></i>Offline (remembered)</div>
+</div>
+<div class="glass stats" id="stats"></div>
+<div class="glass tip" id="tip"></div>
+
+<script src="common.js"></script>
+<script>
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const CSS = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = { self: CSS("--self"), lan: CSS("--lan"), proc: CSS("--proc"), net: CSS("--net"), high: CSS("--vn-high"), medium: CSS("--vn-medium"), accent: CSS("--vn-accent"), muted: CSS("--vn-muted") };
+const iconPath = {};
+const getIcon = k => iconPath[k] ??= new Path2D(VN.ICON_PATHS[k] || VN.ICON_PATHS.unknown);
+
+let nodes = new Map(), links = [], view = { x: 0, y: 0, k: 1 }, hover = null, selected = null, alpha = 1, query = "";
+let W = 0, H = 0, DPR = 1, userMoved = false, fitted = 0, ripples = [], drawerTab = null, histAll = { events: [], series: [] };
+
+function resize() {
+  DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  if (!view.init) { view = { x: W / 2, y: H / 2 + 10, k: Math.min(1, W / 1500), init: true }; }
+}
+addEventListener("resize", () => { resize(); if (!userMoved) fit(); }); resize();
+
+function fit() {
+  if (!nodes.size) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  nodes.forEach(n => { x0 = Math.min(x0, n.x - n.r - 60); x1 = Math.max(x1, n.x + n.r + 60); y0 = Math.min(y0, n.y - n.r - 30); y1 = Math.max(y1, n.y + n.r + 30); });
+  const top = 150, bottom = 110;
+  const left = $("drawer")?.classList.contains("open") ? 470 : 72, right = $("panel")?.classList.contains("open") ? W - 430 : W;
+  const k = Math.min(1.4, (right - left) / (x1 - x0), (H - top - bottom) / (y1 - y0));
+  view.k = k; view.x = (left + right) / 2 - (x0 + x1) / 2 * k; view.y = top + (H - top - bottom) / 2 - (y0 + y1) / 2 * k;
+}
+
+// ---------- graph from snapshot ----------
+function build(s) {
+  const want = [], edges = [];
+  const add = (id, o) => want.push({ id, ...o });
+  const self = s.devices.find(d => d.is_self);
+  const gw = s.devices.find(d => d.is_gateway);
+  add("self", { type: "self", label: s.host.hostname, icon: "this", r: 26, ax: 0, ay: 0, ref: self, kind: "device" });
+  const show = { lan: $("fLan").checked, proc: $("fProc").checked, net: $("fNet").checked, all: $("fAll").checked };
+
+  if (show.lan) {
+    if (gw) { add("d:" + gw.ip, { type: "lan", label: gw.display_name, icon: "router", r: 20, ax: -260, ay: 0, ref: gw, kind: "device" }); edges.push(["self", "d:" + gw.ip, "phys"]); }
+    s.devices.filter(d => !d.is_self && !d.is_gateway).forEach((d, i, arr) => {
+      const a = Math.PI / 2 + Math.PI * (i + .5) / arr.length;
+      const q = d.pihole_queries ? Math.min(8, Math.log10(d.pihole_queries) * 2.5) : 0;
+      add("d:" + d.ip, { type: "lan", label: d.display_name, icon: d.kind, r: 13 + q, ax: -300 + Math.cos(a) * 260, ay: Math.sin(a) * 300 * -1, ref: d, kind: "device" });
+      edges.push([gw ? "d:" + gw.ip : "self", "d:" + d.ip, "phys"]);
+    });
+    if (s.pihole) {
+      const host = (s.config.pihole_url || "").replace(/^https?:\/\//, "").split(/[:/]/)[0];
+      const piDev = s.devices.find(d => d.ip === host || d.rdns === host) || s.devices.find(d => d.rdns === "pi.hole");
+      add("pihole", { type: "lan", label: "Pi-hole DNS", icon: "dns", r: 15, ax: -420, ay: -200, kind: "pihole" });
+      edges.push([piDev ? "d:" + piDev.ip : (gw ? "d:" + gw.ip : "self"), "pihole", "phys"]);
+    }
+  }
+  if (show.net) add("internet", { type: "net", label: "Internet", icon: "globe", r: 22, ax: 330, ay: 0, kind: "internet" });
+  if (show.net && show.lan && gw) edges.push(["d:" + gw.ip, "internet", "phys"]);
+  else if (show.net) edges.push(["self", "internet", "phys"]);
+
+  const procs = VN.processes(s).filter(p => p.connections.some(c => c.scope !== "loopback") || p.listening.some(l => l.exposed && l.proto === "tcp"));
+  if (show.proc) procs.forEach((p, i) => {
+    const a = 2 * Math.PI * i / procs.length;
+    const exposed = p.listening.some(l => l.exposed && l.proto === "tcp");
+    add("p:" + p.name, { type: "proc", label: p.name, icon: "process", r: 8 + Math.min(8, p.connections.length), ax: Math.cos(a) * 120, ay: Math.sin(a) * 120, ref: p, kind: "process", exposed });
+    edges.push(["self", "p:" + p.name, "own"]);
+  });
+
+  if (show.net) {
+    const orgs = {};
+    s.remotes.filter(r => r.scope !== "private" && r.scope !== "link-local").forEach(r => (orgs[VN.orgOf(r)] ??= []).push(r));
+    Object.entries(orgs).forEach(([org, rs], i, arr) => {
+      const a = -Math.PI / 2 + Math.PI * (i + .5) / arr.length;
+      const cx = 330 + Math.cos(a) * 260, cy = Math.sin(a) * 300;
+      const n = rs.reduce((t, r) => t + r.count, 0);
+      add("o:" + org, { type: "net", label: org, icon: "globe", r: 10 + Math.min(12, n * 1.2), ax: cx, ay: cy, ref: { org, rs }, kind: "org" });
+      edges.push(["internet", "o:" + org, "phys"]);
+      if (show.all) rs.forEach(r => { add("r:" + r.ip, { type: "net", label: VN.remoteLabel(r), icon: "globe", r: 5, ax: cx + Math.cos(a) * 90, ay: cy + Math.sin(a) * 90, ref: r, kind: "remote" }); edges.push(["o:" + org, "r:" + r.ip, "phys"]); });
+    });
+  }
+  // Logical traffic edges: app -> who it talks to.
+  if (show.proc) {
+    const seen = new Set();
+    s.connections.forEach(c => {
+      if (c.scope === "loopback") return;
+      let target;
+      if (c.scope === "private" || c.scope === "link-local") target = show.lan && s.byIp[c.rip] ? "d:" + c.rip : null;
+      else if (show.net) { const r = s.remotes.find(x => x.ip === c.rip); target = show.all ? "r:" + c.rip : "o:" + VN.orgOf(r || c); }
+      if (!target) return;
+      const k = c.process + ">" + target;
+      if (seen.has(k)) return; seen.add(k);
+      edges.push(["p:" + c.process, target, c.status === "ESTABLISHED" ? "flow" : "idle"]);
+    });
+  }
+
+  // Merge into existing nodes so positions stay stable between polls.
+  const next = new Map();
+  let changed = false;
+  want.forEach(w => {
+    const old = nodes.get(w.id);
+    if (old) Object.assign(old, w, { x: old.x, y: old.y, vx: old.vx, vy: old.vy });
+    else { changed = true; w.x = w.ax + (Math.random() - .5) * 40; w.y = w.ay + (Math.random() - .5) * 40; w.vx = w.vy = 0; }
+    next.set(w.id, old || w);
+  });
+  if (next.size !== nodes.size) changed = true;
+  nodes = next;
+  links = edges.filter(([a, b]) => nodes.has(a) && nodes.has(b)).map(([a, b, kind]) => ({ a: nodes.get(a), b: nodes.get(b), kind, t: Math.random() }));
+  nodes.forEach(n => { n.sev = sevOf(n); });
+  if (changed) alpha = Math.max(alpha, .6);
+}
+
+function sevOf(n) {
+  const f = n.kind === "device" ? n.ref?.findings : null;
+  if (f?.some(x => x.severity === "high")) return "high";
+  if (f?.some(x => x.severity === "medium")) return "medium";
+  if (n.kind === "process" && n.exposed && n.ref.listening.some(l => l.exposed && l.info.risk >= 2)) return "medium";
+  return null;
+}
+
+// ---------- simulation ----------
+function tick() {
+  if (alpha < .002) return;
+  const arr = [...nodes.values()];
+  for (let i = 0; i < arr.length; i++) {
+    const a = arr[i];
+    for (let j = i + 1; j < arr.length; j++) {
+      const b = arr[j];
+      let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + .01;
+      const min = a.r + b.r + 26;
+      if (d2 > 250000) continue;
+      const f = (d2 < min * min ? 3 : 1) * 1800 / d2 * alpha;
+      const d = Math.sqrt(d2); dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+    a.vx += (a.ax - a.x) * .02 * alpha; a.vy += (a.ay - a.y) * .02 * alpha;
+  }
+  links.forEach(l => {
+    if (l.kind === "flow" || l.kind === "idle") return;
+    const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.hypot(dx, dy) || 1;
+    const target = l.kind === "own" ? 120 : (l.b.kind === "device" ? 230 : 170);
+    const f = (d - target) / d * .03 * alpha;
+    l.a.vx += dx * f; l.a.vy += dy * f; l.b.vx -= dx * f; l.b.vy -= dy * f;
+  });
+  arr.forEach(n => {
+    if (n.id === "self") { n.x = 0; n.y = 0; n.vx = n.vy = 0; return; }
+    if (n === drag?.node) return;
+    n.vx *= .6; n.vy *= .6; n.x += n.vx; n.y += n.vy;
+  });
+  alpha *= .985;
+}
+
+// ---------- drawing ----------
+function matches(n) { return !query || (n.label || "").toLowerCase().includes(query) || (n.ref?.ip || "").includes(query) || (n.ref?.vendor || "").toLowerCase().includes(query); }
+function neighbours(n) { const s = new Set([n]); links.forEach(l => { if (l.a === n) s.add(l.b); if (l.b === n) s.add(l.a); }); return s; }
+
+function draw(t) {
+  tick();
+  // Keep framing the graph while it settles, until the user pans or zooms.
+  if (!userMoved && fitted < 120 && nodes.size) { fit(); fitted++; }
+  if (view.anim) {
+    const u = Math.min(1, (t - (view.anim.t0 ??= t)) / 450), e = 1 - (1 - u) ** 3, a = view.anim;
+    view.x = a.x0 + (a.x1 - a.x0) * e; view.y = a.y0 + (a.y1 - a.y0) * e; view.k = a.k0 + (a.k1 - a.k0) * e;
+    if (u >= 1) view.anim = null;
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.translate(view.x, view.y); ctx.scale(view.k, view.k);
+  const focus = hover || selected;
+  const near = focus ? neighbours(focus) : null;
+
+  // faint zone labels
+  ctx.font = "600 11px system-ui"; ctx.fillStyle = "rgba(127,138,163,.35)"; ctx.textAlign = "center";
+  if ($("fLan").checked) ctx.fillText("YOUR NETWORK", -260, -300);
+  if ($("fNet").checked) ctx.fillText("INTERNET", 330, -340);
+
+  links.forEach(l => {
+    const dim = near && !(near.has(l.a) && near.has(l.b));
+    const flow = l.kind === "flow";
+    ctx.globalAlpha = dim ? .06 : flow ? .35 : .22;
+    ctx.strokeStyle = flow ? COL.proc : l.kind === "own" ? COL.proc : "#3a4a6b";
+    ctx.lineWidth = (flow ? 1.2 : 1) / Math.sqrt(view.k);
+    ctx.beginPath();
+    if (flow) { // curve logical edges so they read as traffic, not cabling
+      const mx = (l.a.x + l.b.x) / 2, my = (l.a.y + l.b.y) / 2 - 40;
+      ctx.moveTo(l.a.x, l.a.y); ctx.quadraticCurveTo(mx, my, l.b.x, l.b.y);
+    } else { ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); }
+    ctx.stroke();
+    if (flow && !dim) { // packet dots
+      l.t = (l.t + .004) % 1;
+      const u = l.t, mx = (l.a.x + l.b.x) / 2, my = (l.a.y + l.b.y) / 2 - 40;
+      const x = (1 - u) ** 2 * l.a.x + 2 * (1 - u) * u * mx + u * u * l.b.x, y = (1 - u) ** 2 * l.a.y + 2 * (1 - u) * u * my + u * u * l.b.y;
+      ctx.globalAlpha = .9; ctx.fillStyle = COL.net;
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+
+  nodes.forEach(n => {
+    const dim = (near && !near.has(n)) || (query && !matches(n));
+    const col = COL[n.type];
+    const off = n.ref?.online === false;
+    const base = (dim ? .18 : 1) * (off ? .45 : 1);
+    ctx.globalAlpha = base;
+    if (n.sev) { // pulsing risk halo
+      const p = (Math.sin(t / 400 + n.x) + 1) / 2;
+      ctx.fillStyle = COL[n.sev]; ctx.globalAlpha = (dim ? .05 : .18) + p * .12;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 7 + p * 4, 0, 7); ctx.fill();
+      ctx.globalAlpha = base;
+    }
+    ctx.shadowColor = col; ctx.shadowBlur = n === focus ? 24 : 10;
+    ctx.fillStyle = "#0b1120"; ctx.strokeStyle = col; ctx.lineWidth = n === selected ? 3 : 1.6;
+    if (off) ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+    if (n.ref?.is_new) { // rotating dashed ring + tag for devices that joined after the baseline
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t / 60; ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.font = "700 9px system-ui"; ctx.fillStyle = COL.accent; ctx.textAlign = "center"; ctx.fillText("NEW", n.x, n.y - n.r - 9);
+    }
+    if (n.exposed) { ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.medium; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    if (n.r >= 9) {
+      const s = n.r * 1.1 / 24;
+      ctx.save(); ctx.translate(n.x - 12 * s, n.y - 12 * s); ctx.scale(s, s);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.7; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(getIcon(n.icon)); ctx.restore();
+    }
+    const showLabel = n.r >= 13 || n.kind === "org" || n.kind === "device" || view.k > 1.3 || n === focus || (near && near.has(n)) || (query && matches(n));
+    if (showLabel) {
+      ctx.font = `${n.type === "self" ? 600 : 500} ${Math.max(10, 11 / Math.sqrt(view.k))}px system-ui`;
+      ctx.textAlign = "center"; ctx.fillStyle = dim ? "#556" : "#cfd8ea";
+      const label = (n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label) + (off ? " (offline)" : "");
+      ctx.fillText(label, n.x, n.y + n.r + 14);
+    }
+  });
+  ripples = ripples.filter(r => t - (r.t0 ??= t) < 900);
+  ripples.forEach(r => {
+    const u = (t - r.t0) / 900;
+    ctx.globalAlpha = (1 - u) * .8; ctx.strokeStyle = r.col; ctx.lineWidth = 1.5 / Math.sqrt(view.k);
+    ctx.beginPath(); ctx.arc(r.n.x, r.n.y, r.n.r + 4 + u * 26, 0, 7); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// ---------- interaction ----------
+const toWorld = (x, y) => [(x - view.x) / view.k, (y - view.y) / view.k];
+function pick(x, y) { const [wx, wy] = toWorld(x, y); let best = null, bd = Infinity; nodes.forEach(n => { const d = Math.hypot(n.x - wx, n.y - wy); if (d < n.r + 6 && d < bd) { bd = d; best = n; } }); return best; }
+let drag = null;
+cv.addEventListener("pointerdown", e => { const n = pick(e.clientX, e.clientY); drag = { node: n, x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.classList.add("drag"); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 3) drag.moved = true;
+    if (drag.node && drag.node.id !== "self") { const [wx, wy] = toWorld(e.clientX, e.clientY); drag.node.x = wx; drag.node.y = wy; drag.node.ax = wx; drag.node.ay = wy; alpha = Math.max(alpha, .3); }
+    else if (!drag.node) { view.x = drag.vx + dx; view.y = drag.vy + dy; userMoved = true; }
+    return;
+  }
+  hover = pick(e.clientX, e.clientY);
+  const tip = $("tip");
+  if (hover) { tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px"; tip.innerHTML = tipText(hover); }
+  else tip.style.display = "none";
+});
+cv.addEventListener("pointerup", () => { if (drag && !drag.moved) select(drag.node); drag = null; cv.classList.remove("drag"); });
+cv.addEventListener("wheel", e => { e.preventDefault(); userMoved = true; view.anim = null; const f = Math.exp(-e.deltaY * .0015); const k = Math.min(4, Math.max(.25, view.k * f)); view.x = e.clientX - (e.clientX - view.x) * k / view.k; view.y = e.clientY - (e.clientY - view.y) * k / view.k; view.k = k; }, { passive: false });
+
+function tipText(n) {
+  const e = VN.esc;
+  if (n.kind === "device") return `<b>${e(n.label)}</b><br><span class="vn-muted">${e(n.ref?.kind_label || "")} · ${e(n.ref?.ip || "")}${n.ref?.vendor ? " · " + e(n.ref.vendor) : ""}</span>`;
+  if (n.kind === "process") return `<b>${e(n.label)}</b><br><span class="vn-muted">${n.ref.connections.length} connections · ${n.ref.listening.length} listening</span>`;
+  if (n.kind === "org") return `<b>${e(n.label)}</b><br><span class="vn-muted">${n.ref.rs.length} server(s)</span>`;
+  return `<b>${e(n.label)}</b>`;
+}
+
+function select(n) {
+  selected = n;
+  const s = VN.snap, panel = $("panel"), det = $("detail");
+  if (!n) { panel.classList.remove("open"); return; }
+  if (n.kind === "device") det.innerHTML = VN.deviceDetail(s.byIp[n.ref.ip] || n.ref, s);
+  else if (n.kind === "process") det.innerHTML = VN.processDetail(n.ref, s);
+  else if (n.kind === "remote") det.innerHTML = VN.remoteDetail(n.ref, s);
+  else if (n.kind === "pihole") det.innerHTML = VN.piholeDetail(s);
+  else if (n.kind === "org") det.innerHTML = `<div class="vn-detail"><div class="vn-detail-head">${VN.icon("globe", 28)}<div><h2>${VN.esc(n.label)}</h2><p>${n.ref.rs.length} server(s) this computer is talking to</p></div></div>
+      ${n.ref.rs.map(r => `<section><div class="vn-kv"><span>${VN.esc(VN.remoteLabel(r))}</span><b>${r.ports.join(", ")}</b></div><p class="vn-muted">${VN.esc(r.ip)} · ${r.processes.map(VN.esc).join(", ")}</p></section>`).join("")}</div>`;
+  else if (n.kind === "internet") det.innerHTML = `<div class="vn-detail"><div class="vn-detail-head">${VN.icon("globe", 28)}<div><h2>Internet</h2><p>${s.remotes.length} remote addresses</p></div></div>${VN.learnBlock("GATEWAY")}</div>`;
+  VN.bindActions(det);
+  panel.classList.add("open");
+}
+$("close").onclick = () => select(null);
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { if ($("panel").classList.contains("open")) select(null); else openDrawer(null); }
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "f") { userMoved = false; fitted = 0; }
+  if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+  const tab = DRAWERS[+e.key - 1]; if (tab) openDrawer(drawerTab === tab[0] ? null : tab[0]);
+});
+$("q").oninput = e => { query = e.target.value.trim().toLowerCase(); const n = query ? [...nodes.values()].filter(matches).length : 0; $("qn").textContent = query ? n : ""; };
+$("q").onkeydown = e => { if (e.key === "Enter") { const n = [...nodes.values()].find(x => x.id !== "self" && matches(x)); if (n) focusNode(n.id); } };
+["fLan", "fProc", "fNet", "fAll"].forEach(id => $(id).onchange = () => { build(VN.snap); if (!userMoved) fitted = 0; });
+$("bDisc").onclick = () => VN.discover();
+$("bScan").onclick = () => VN.scan();
+$("bFit").onclick = () => { userMoved = false; fitted = 0; };
+$("bPi").onclick = () => { selected = null; $("detail").innerHTML = VN.piholeDetail(VN.snap); VN.bindActions($("detail")); $("panel").classList.add("open"); };
+$("views").innerHTML = VN.viewLinks("constellation.html");
+
+// ---------- fly to a node ----------
+function visibleCenter() {
+  const left = $("drawer").classList.contains("open") ? 470 : 76;
+  const right = $("panel").classList.contains("open") ? W - 430 : W;
+  return [(left + right) / 2, (H + 60) / 2];
+}
+function focusNode(id, open = true) {
+  // Turn on the layer that holds the node if the user had hidden it.
+  const layer = id.startsWith("d:") || id === "pihole" ? "fLan" : id.startsWith("p:") ? "fProc" : id.startsWith("o:") || id === "internet" ? "fNet" : id.startsWith("r:") ? "fAll" : null;
+  if (open && W < 1000 && drawerTab) openDrawer(null);
+  if (layer && !$(layer).checked) { $(layer).checked = true; if (layer === "fAll") $("fNet").checked = true; build(VN.snap); }
+  const n = nodes.get(id);
+  if (!n) return false;
+  if (open) select(n);
+  userMoved = true;
+  const k = Math.min(2, Math.max(view.k, 1.25)), [cx, cy] = visibleCenter();
+  view.anim = { x0: view.x, y0: view.y, k0: view.k, x1: cx - n.x * k, y1: cy - n.y * k, k1: k };
+  ripples.push({ n, col: COL.accent });
+  return true;
+}
+function deviceNodeId(ip) { const d = VN.snap.byIp[ip]; return d?.is_self ? "self" : "d:" + ip; }
+
+// ---------- drawers ----------
+const DRAWERS = [["devices", "Devices", "router"], ["ports", "Listening ports", "port"], ["findings", "Findings", "shield"], ["activity", "Activity", "process"], ["dns", "DNS (Pi-hole)", "dns"], ["learn", "Learn", "unknown"]];
+const dState = { devices: { q: "", f: "all" }, ports: { q: "", f: "all" }, findings: { q: "", f: "all" }, activity: { q: "", f: "all" }, dns: { q: "", f: "all" }, learn: { q: "", f: "all" } };
+const FILTERS = {
+  devices: [["all", "All"], ["new", "New"], ["offline", "Offline"], ["risky", "Risky"], ["unscanned", "Not scanned"]],
+  ports: [["all", "All"], ["exposed", "Reachable"], ["local", "Local only"]],
+  findings: [["all", "All"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["info", "Info"]],
+  activity: [["all", "All"], ["conn", "Connections"], ["listen", "Ports"], ["device", "Devices"], ["scan", "Scans"]],
+};
+const E = VN.esc;
+const hit = (q, ...xs) => !q || xs.join(" ").toLowerCase().includes(q.toLowerCase());
+const item = (ic, color, title, sub, right = "", attrs = "") => `<div class="item" ${attrs}><span style="color:${color}">${VN.icon(ic, 18)}</span><div class="t"><b>${E(title)}</b><small>${sub}</small></div>${right}</div>`;
+
+function dock(s) {
+  const st = VN.stats(s), nNew = s.devices.filter(d => d.is_new).length;
+  const counts = { devices: [nNew || s.devices.length, nNew ? "new" : ""], ports: [st.exposed, st.exposed ? "" : ""], findings: [st.high + st.medium, st.high ? "hot" : ""], activity: ["", ""], dns: [s.pihole ? s.pihole.summary.clients : "", ""], learn: ["", ""] };
+  $("dock").innerHTML = DRAWERS.map(([id, label, ic], i) => `<button data-d="${id}" data-label="${label} (${i + 1})" class="${drawerTab === id ? "on" : ""}">${VN.icon(ic, 18)}${counts[id][0] !== "" && counts[id][0] !== 0 ? `<span class="n ${counts[id][1]}">${counts[id][0]}</span>` : ""}</button>`).join("");
+  $("dock").querySelectorAll("button").forEach(b => b.onclick = () => openDrawer(drawerTab === b.dataset.d ? null : b.dataset.d));
+}
+
+function openDrawer(tab) {
+  drawerTab = tab;
+  document.body.classList.toggle("drawer-open", !!tab);
+  $("drawer").classList.toggle("open", !!tab);
+  dock(VN.snap);
+  if (!tab) return;
+  const st = dState[tab];
+  $("dTitle").innerHTML = `${DRAWERS.find(d => d[0] === tab)[1]}<span id="dAct"></span>`;
+  $("dTools").innerHTML = tab === "learn" || tab === "dns" ? `<input class="filter" id="dq" placeholder="Filter" value="${E(st.q)}">` :
+    `<input class="filter" id="dq" placeholder="Filter" value="${E(st.q)}"><div class="chips">${FILTERS[tab].map(([k, l]) => `<button data-f="${k}" class="${st.f === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  $("dq").oninput = e => { st.q = e.target.value; renderList(); };
+  $("dTools").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { st.f = b.dataset.f; openDrawer(tab); });
+  $("dList").scrollTop = 0;
+  renderList();
+}
+
+function renderList() {
+  const s = VN.snap, tab = drawerTab;
+  if (!tab || !s) return;
+  const st = dState[tab], list = $("dList"), keep = list.scrollTop;
+  let html = "", act = "";
+  if (tab === "devices") {
+    const nNew = s.devices.filter(d => d.is_new).length;
+    if (nNew) act = `<button id="ackAll">Mark ${nNew} as known</button>`;
+    const rows = s.devices.filter(d => hit(st.q, d.display_name, d.ip, d.vendor, d.kind_label, d.mac, (d.services || []).join(" ")))
+      .filter(d => st.f === "all" || (st.f === "new" && d.is_new) || (st.f === "offline" && d.online === false) || (st.f === "risky" && d.findings.some(f => f.severity === "high" || f.severity === "medium")) || (st.f === "unscanned" && !d.scanned))
+      .sort((a, b) => (b.is_new - a.is_new) || ((a.online === false) - (b.online === false)));
+    html = rows.map(d => {
+      const sev = d.findings.find(f => f.severity === "high") ? "high" : d.findings.find(f => f.severity === "medium") ? "medium" : "";
+      const tags = (d.is_new ? `<span class="tag new">new</span>` : "") + (d.online === false ? `<span class="tag off">offline</span>` : "") + (sev ? `<span class="tag ${sev}">${sev}</span>` : "");
+      return item(d.is_gateway ? "router" : d.is_self ? "this" : d.kind, d.is_self ? COL.self : COL.lan, d.display_name,
+        `${E(d.ip)} · ${E(d.vendor || d.kind_label)}${d.online === false ? " · seen " + VN.ago(d.last_seen) : ""}`, tags, `data-node="${deviceNodeId(d.ip)}"`);
+    }).join("") || `<p class="vn-muted" style="padding:8px">No devices match.</p>`;
+  }
+  if (tab === "ports") {
+    const rows = s.listening.filter(l => hit(st.q, l.port, l.process, l.info.name, l.ip))
+      .filter(l => st.f === "all" || (st.f === "exposed" && l.exposed) || (st.f === "local" && !l.exposed));
+    html = rows.map(l => item("port", l.exposed ? COL.medium : COL.muted, `${l.port}/${l.proto} ${l.info.name}`,
+      `${E(l.process)} · ${E(l.ip)}`, l.exposed ? `<span class="tag exp">network</span>` : "", `data-port="${l.port}" data-proc="${E(l.process)}"`)).join("")
+      || `<p class="vn-muted" style="padding:8px">Nothing matches.</p>`;
+    if (!s.visibility.complete) html = `<p class="vn-muted" style="padding:4px 8px">${s.visibility.hidden_processes} system processes are hidden; run with sudo to list their ports.</p>` + html;
+  }
+  if (tab === "findings") {
+    const rows = s.findings.filter(f => (st.f === "all" || f.severity === st.f) && hit(st.q, f.title, f.detail, f.device));
+    let cur = "";
+    html = rows.map(f => (f.severity !== cur ? `<div class="sec">${VN.SEV[cur = f.severity]}</div>` : "") +
+      item("shield", COL[f.severity] || COL.muted, f.title, E(f.detail), "", `data-node="${f.ip === "this" ? "self" : deviceNodeId(f.ip)}" title="${E(f.detail)}"`)).join("")
+      || `<p class="vn-muted" style="padding:8px">${s.devices.some(d => d.scanned) ? "No findings match." : "No findings yet. Scan ports to check your devices."}</p>`;
+  }
+  if (tab === "activity") {
+    const EVC = { conn_open: COL.proc, conn_close: COL.muted, listen_open: COL.medium, listen_close: COL.muted, device_new: COL.accent, device_online: COL.lan, device_offline: COL.muted, device_moved: COL.lan, discovery: COL.lan, scan: COL.high };
+    const rows = histAll.events.slice().reverse().filter(e => (st.f === "all" || e.type.startsWith(st.f) || (st.f === "device" && e.type === "discovery")) && hit(st.q, e.text)).slice(0, 300);
+    html = rows.map(e => `<div class="item" data-ev="${e.id}"><span class="ev-dot" style="background:${EVC[e.type] || COL.muted}"></span><div class="t"><b style="white-space:normal">${E(e.text)}</b></div><span class="when">${new Date(e.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div>`).join("")
+      || `<p class="vn-muted" style="padding:8px">Changes appear here as they happen: connections opening and closing, ports, devices joining and leaving. The app samples every 3 seconds.</p>`;
+  }
+  if (tab === "dns") {
+    const q = (s.pihole?.queries || []).filter(x => hit(st.q, x.domain, x.client, s.byIp[x.client]?.display_name)).slice(0, 200);
+    html = `<div style="padding:0 8px">${VN.piholeDetail(s)}</div>` + (q.length ? `<div class="sec">Recent lookups</div>` + q.map(x => item("dns", x.blocked ? COL.high : COL.net, x.domain,
+      `${E(s.byIp[x.client]?.display_name || x.client_name || x.client)}${x.blocked ? " · blocked" : ""}`, `<span class="when">${new Date(x.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>`, `data-node="${deviceNodeId(x.client)}"`)).join("") : "");
+  }
+  if (tab === "learn") {
+    const L = VN.learn;
+    html = `<div class="sec">Concepts</div>` + Object.entries(L.glossary).filter(([k, v]) => hit(st.q, k, v)).map(([k, v]) => `<div style="padding:6px 8px"><b>${E(k.replace("_", " "))}</b><p class="vn-muted" style="margin:2px 0 0">${E(v)}</p></div>`).join("") +
+      `<div class="sec">Ports, riskiest first</div>` + Object.entries(L.ports).filter(([p, v]) => hit(st.q, p, v.name, v.about)).sort((a, b) => b[1].risk - a[1].risk || a[0] - b[0])
+        .map(([p, v]) => item("port", v.risk >= 3 ? COL.high : v.risk === 2 ? COL.medium : COL.muted, `${p} ${v.name}`, E(v.about), "", `data-port="${p}"`)).join("");
+  }
+  $("dAct").innerHTML = act;
+  list.innerHTML = html;
+  list.scrollTop = keep;
+  VN.bindActions(list);
+  $("ackAll")?.addEventListener("click", () => VN.ack());
+  list.querySelectorAll("[data-node]").forEach(el => el.onclick = () => focusNode(el.dataset.node));
+  list.querySelectorAll("[data-port]").forEach(el => el.onclick = () => {
+    if (el.dataset.proc) focusNode("p:" + el.dataset.proc, false);
+    selected = null; $("detail").innerHTML = VN.portDetail(+el.dataset.port, VN.snap); VN.bindActions($("detail")); $("panel").classList.add("open");
+  });
+  list.querySelectorAll("[data-ev]").forEach(el => el.onclick = () => {
+    const e = histAll.events.find(x => x.id === +el.dataset.ev); if (!e) return;
+    const s2 = VN.snap;
+    if (e.ip && s2.byIp[e.ip] && focusNode(deviceNodeId(e.ip))) return;
+    if (e.process && focusNode("p:" + e.process)) return;
+    if (e.ip) { const r = s2.remotes.find(x => x.ip === e.ip); if (r) focusNode("o:" + VN.orgOf(r)); }
+  });
+}
+
+// ---------- live activity ripples ----------
+VN.history((events, series, all) => {
+  histAll = all;
+  const s = VN.snap;
+  if (s) events.slice(-30).forEach(e => {
+    let n = null;
+    if (e.type.startsWith("conn")) n = e.scope === "private" ? nodes.get("d:" + e.ip) : nodes.get("o:" + VN.orgOf({ ip: e.ip, host: e.host, scope: e.scope }));
+    if (e.type.startsWith("device")) n = nodes.get(deviceNodeId(e.ip));
+    if (e.type.startsWith("listen")) n = nodes.get("p:" + e.process);
+    const p = e.process && e.type.startsWith("conn") ? nodes.get("p:" + e.process) : null;
+    const col = e.type.endsWith("close") || e.type === "device_offline" ? COL.muted : e.type === "device_new" ? COL.accent : COL.net;
+    if (n) ripples.push({ n, col });
+    if (p) ripples.push({ n: p, col: COL.proc });
+  });
+  if (drawerTab === "activity") renderList();
+  if (s) stats(s);
+});
+
+function spark(series, key, w = 70, h = 16) {
+  const pts = series.slice(-60).map(x => x[key]);
+  if (pts.length < 2) return "";
+  const max = Math.max(1, ...pts);
+  return `<svg width="${w}" height="${h}"><polyline fill="none" stroke="${COL.net}" stroke-width="1.2" points="${pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 1 - v / max * (h - 2)).toFixed(1)}`).join(" ")}"/></svg>`;
+}
+
+function stats(s) {
+  const st = VN.stats(s), last = histAll.series.at(-1);
+  const cells = [["Devices", st.devices, "", "devices"], ["Listening", st.listening, "", "ports"], ["Exposed", st.exposed, "", "ports"], ["Live conns", st.connections, "", "activity"], ["Internet hosts", st.remotes, "", null], ["High risk", st.high, st.high ? "hot" : "", "findings"]];
+  $("stats").innerHTML = cells.map(([k, v, c, d]) => `<div class="${c} ${d ? "click" : ""}" ${d ? `data-d="${d}"` : ""}><b>${v}</b><span>${k}</span></div>`).join("") +
+    (last ? `<div class="click" data-d="activity"><b style="font-size:14px;padding-top:4px">${VN.fmtRate(last.recv_bps)}</b><span>Download</span>${spark(histAll.series, "recv_bps")}</div>` : "");
+  $("stats").querySelectorAll("[data-d]").forEach(el => el.onclick = () => openDrawer(el.dataset.d));
+}
+
+VN.start(s => {
+  build(s);
+  $("hostname").textContent = s.host.hostname + (s.config.demo ? " · demo data" : "");
+  stats(s);
+  dock(s);
+  if (drawerTab) renderList();
+  $("job").textContent = VN.jobText(s);
+  const w = $("warn");
+  const msgs = [];
+  if (!s.visibility.complete) msgs.push(`${s.visibility.hidden_processes} system processes are hidden. Run with sudo to see their ports.`);
+  if (s.discovery_note) msgs.push(s.discovery_note);
+  if (!s.baseline && !s.config.demo) msgs.push("First device sweep is running. Devices found later will be marked new.");
+  w.hidden = !msgs.length; w.innerHTML = msgs.map(VN.esc).join("<br>");
+  const fresh = s.devices.filter(d => d.is_new), t = $("toast");
+  let dismissed = null;
+  try { dismissed = sessionStorage.vnToastHidden; } catch {}
+  t.hidden = !fresh.length || dismissed === String(fresh.length);
+  if (!t.hidden) {
+    t.innerHTML = `<span><b>${fresh.length} new device${fresh.length > 1 ? "s" : ""}</b> since ${new Date(s.baseline * 1000).toLocaleDateString()}: ${fresh.slice(0, 3).map(d => E(d.display_name)).join(", ")}${fresh.length > 3 ? "…" : ""}</span>
+      <button class="primary" id="tReview">Review</button><button id="tAck">Mark known</button><button id="tX" aria-label="Dismiss">×</button>`;
+    $("tReview").onclick = () => { dState.devices.f = "new"; openDrawer("devices"); };
+    $("tAck").onclick = () => VN.ack();
+    $("tX").onclick = () => { try { sessionStorage.vnToastHidden = String(fresh.length); } catch {} t.hidden = true; };
+  }
+  if (selected && $("panel").classList.contains("open") && !document.activeElement?.closest("aside")) {
+    const n = nodes.get(selected.id), keep = $("panel").scrollTop; if (n) select(n); $("panel").scrollTop = keep;
+  }
+});
+</script>
+</body>
+</html>

@@ -166,7 +166,7 @@ def nmap_scan(ip):
         return None
     try:
         out = subprocess.run(["nmap", "-sV", "--version-light", "-T4", "--top-ports", "200", "--script", "vulners", ip],
-                             capture_output=True, text=True, timeout=600,
+                             capture_output=True, text=True, timeout=600, errors="replace",
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return out.stdout[-20000:]
     except Exception as e:

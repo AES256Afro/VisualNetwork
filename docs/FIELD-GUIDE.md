@@ -170,6 +170,11 @@ Map tiles and place data for Maps and widgets.
 Network: HTTPS to Apple.  
 Normally talks to: Apple  
 
+**Hyper-V** (Microsoft · Windows)
+Process names: `vmms.exe`, `vmcompute.exe`, `vmwp.exe`  
+Windows' virtual machine platform. vmms.exe manages virtual machines; WSL 2, Docker Desktop and Windows Sandbox run on it too.  
+Network: Listens for VM console connections (2179) and on dynamic RPC ports. Its virtual switches add the vEthernet adapters in the interface list.  
+
 **iCloud Photos** (Apple · macOS)
 Process names: `photolibraryd`, `cloudphotod`, `photoanalysisd`  
 Photo library and iCloud Photos sync.  
@@ -540,6 +545,12 @@ Network: Outgoing HTTPS to LM Studio's service and a listening port for connecti
 Normally talks to: LM Studio  
 Red flag: It listens on all interfaces. If you do not use LM Link, turn it off in LM Studio's settings.  
 
+**Microsoft Copilot** (Microsoft · Windows)
+Process names: `copilotapp.exe`, `Copilot.exe`, `M365Copilot.exe`  
+Microsoft's Copilot assistant app for Windows.  
+Network: HTTPS to Microsoft and Bing.  
+Normally talks to: Microsoft  
+
 **Ollama** (Ollama · macOS, Windows, Linux)
 Process names: `ollama`, `Ollama`, `ollama.exe`, `ollama app.exe`  
 Runs open-weight language models on this computer.  
@@ -800,6 +811,12 @@ Process names: `Google Drive`, `GoogleDriveFS.exe`, `GoogleDriveFS`
 Google's file sync.  
 Network: HTTPS to Google.  
 Normally talks to: Google  
+
+**iCloud for Windows** (Apple · Windows)
+Process names: `APSDaemon.exe`, `iCloud.exe`, `iCloudDrive.exe`, `iCloudCKKS.exe`, `iCloudHome.exe`, `iCloudServices.exe`  
+Apple's iCloud app for Windows: iCloud Drive, Photos, Passwords and Apple push notifications (APSDaemon).  
+Network: HTTPS to Apple; APSDaemon keeps a long-lived connection to Apple's push service on 5223 or 443.  
+Normally talks to: Apple, Akamai  
 
 **OneDrive** (Microsoft · macOS, Windows, Linux)
 Process names: `OneDrive`, `OneDrive.exe`, `OneDrive File Provider`, `OneDrive Sync Service`  
@@ -1126,6 +1143,12 @@ Music streaming.
 Network: HTTPS to Spotify (hosted on Google Cloud) and audio CDNs; announces itself on the LAN (mDNS, UDP 57621) for Spotify Connect.  
 Normally talks to: Spotify, Google Cloud, Google, Akamai, Fastly  
 
+**Stremio** (Stremio · macOS, Windows, Linux · worth knowing)
+Process names: `Stremio`, `stremio.exe`, `stremio-runtime.exe`, `stremio-shell-ng.exe`  
+Media center app. Add-ons find streams; its runtime runs a local streaming server.  
+Network: Listens on 127.0.0.1:11470 for its streaming server; connects to add-on servers and, for torrent streams, to many peers.  
+Red flag: Torrent-based add-ons connect to many strangers' computers and share what you watch with them.  
+
 **VLC** (VideoLAN · macOS, Windows, Linux)
 Process names: `VLC`, `vlc`, `vlc.exe`  
 Media player.  
@@ -1142,7 +1165,7 @@ Network: HTTPS to Blizzard and download CDNs; games connect to Blizzard's game s
 Normally talks to: Blizzard, Akamai  
 
 **CurseForge** (Overwolf · macOS, Windows, Linux)
-Process names: `CurseForge`, `CurseForge.exe`  
+Process names: `CurseForge`, `CurseForge.exe`, `Curse.Agent.Host.exe`  
 Mod manager for games such as Minecraft and World of Warcraft.  
 Network: HTTPS to CurseForge and mod download CDNs.  
 
@@ -1157,6 +1180,11 @@ Process names: `EpicGamesLauncher`, `EpicGamesLauncher.exe`, `EpicWebHelper.exe`
 Epic's store and launcher.  
 Network: HTTPS to Epic and download CDNs.  
 Normally talks to: Epic Games, Akamai, Cloudflare, Fastly  
+
+**Game installed through Steam** (various · macOS, Windows, Linux)
+A game in a Steam library folder (steamapps\common).  
+Network: Game servers, matchmaking and voice; ports depend on the game. Many also talk to Steam for sign-in and achievements.  
+Normally talks to: Valve  
 
 **Minecraft** (Mojang (Microsoft) · macOS, Windows, Linux)
 Process names: `Minecraft`, `MinecraftLauncher.exe`  
@@ -1200,6 +1228,13 @@ _Syncs documents or settings with its vendor._
 Process names: `Alfred`, `Alfred 5`, `Alfred Preferences`  
 A launcher for macOS.  
 Network: Mostly local; workflows can make their own connections.  
+
+**Cross Device Service** (Microsoft · Windows)
+Process names: `CrossDeviceService.exe`, `CrossDeviceResume.exe`  
+Windows component that links this PC with your phone and other PCs signed in to the same Microsoft account (Phone Link, shared clipboard, mobile camera).  
+Network: HTTPS to Microsoft; LAN and Bluetooth connections to paired devices.  
+Normally talks to: Microsoft  
+Stop or allow: Settings > Bluetooth & devices > Mobile devices: turn off 'Allow this PC to access your mobile devices'.  
 
 **Dictation app** (various · macOS, Windows, Linux)
 Process names: `superwhisper`, `MacWhisper`, `VoiceInk`, `Wispr Flow`  
@@ -1257,6 +1292,13 @@ Process names: `Proton Mail`, `Proton Mail.exe`
 Proton's encrypted mail app.  
 Network: HTTPS to Proton.  
 Normally talks to: Proton  
+
+**Proton Mail Bridge** (Proton · Windows)
+Process names: `bridge.exe`, `bridge-gui.exe`, `proton-bridge.exe`  
+Lets desktop mail apps such as Outlook and Thunderbird read Proton Mail by decrypting it on this computer.  
+Network: Listens on 127.0.0.1 for IMAP (1143) and SMTP (1025) from your mail app; HTTPS to Proton.  
+Normally talks to: Proton  
+Red flag: It should listen on 127.0.0.1 only. A listener on all interfaces lets other devices try your mailbox password.  
 
 **Raycast** (Raycast · macOS)
 Process names: `Raycast`  
@@ -1531,6 +1573,13 @@ Red flag: Anything typed over Telnet, including passwords, crosses the network i
 
 _Checks for and downloads updates._
 
+**ASUS utilities (Armoury Crate, DriverHub, ROG Live Service)** (ASUS · Windows · worth knowing)
+Process names: `ArmourySocketServer.exe`, `asus_framework.exe`, `AcPowerNotification.exe`, `ArmouryCrate.Service.exe`, `ArmouryCrate.UserSessionHelper.exe`, `ASUS MB Manager.exe`  
+Motherboard and laptop software from ASUS: Armoury Crate (lighting, fans, device control), DriverHub and update checkers.  
+Network: HTTPS to ASUS for driver and firmware updates. Armoury Crate and DriverHub run small local servers on 127.0.0.1 for their own windows.  
+Red flag: ASUS DriverHub and Armoury Crate have had bugs that let a website run code on the PC (2025). Keep them updated, or uninstall what you do not use.  
+Stop or allow: Uninstall from Settings > Apps. Turn off the Armoury Crate download option in the BIOS so it does not reinstall.  
+
 **Google Updater** (Google · macOS, Windows, Linux)
 Process names: `GoogleUpdater`, `GoogleSoftwareUpdateAgent`, `GoogleUpdate.exe`, `updater.exe`  
 Keeps Chrome and other Google apps up to date.  
@@ -1711,6 +1760,7 @@ Network: HTTPS to its vendor.
 | 1883 | MQTT | Lightweight IoT messaging (Home Assistant, Tasmota, sensors). | MQTT without auth lets anyone on the LAN read sensors and switch devices. |
 | 1900 | SSDP / UPnP | Device discovery. Routers use UPnP to open ports automatically. | UPnP lets any program on the LAN open holes in your router's firewall. |
 | 2049 | NFS | Unix file sharing. |  |
+| 2179 | Hyper-V VMConnect | Hyper-V console connections to virtual machines (vmms.exe). | Only needed if you manage this PC's virtual machines from another computer. |
 | 2323 | Telnet (alternate) | A second Telnet port found on cheap IoT gear. | Scanned constantly by IoT botnets such as Mirai. |
 | 2375 | Docker API (plain) | Docker's remote control API without TLS. | Anyone who reaches it gets root on the host. Never expose it. |
 | 2376 | Docker API (TLS) | Docker's remote control API with TLS client certificates. |  |
@@ -1731,6 +1781,7 @@ Network: HTTPS to its vendor.
 | 5000 | UPnP / AirPlay / Flask | macOS AirPlay Receiver (ControlCenter) or a Python dev server. |  |
 | 5001 | Synology / dev | Synology DSM over HTTPS, or a dev server. |  |
 | 5040 | Windows CDP | Windows Connected Devices Platform service (Nearby sharing, Phone Link). |  |
+| 5050 | Windows CDP (UDP) | UDP side of the Windows Connected Devices Platform service: finds nearby PCs and phones for Nearby sharing and Phone Link. |  |
 | 5173 | Vite dev server | Vite front-end development server. | Dev servers bound to all interfaces are reachable by every device on the network. |
 | 5174 | Vite dev server | A second Vite dev server (Vite picks the next free port). |  |
 | 5223 | Apple Push | Apple Push Notification service: how iPhones and Macs get notifications. |  |

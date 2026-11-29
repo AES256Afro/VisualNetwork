@@ -515,7 +515,7 @@ function renderList() {
     html = rows.map(l => item("port", l.exposed ? COL.medium : COL.muted, `${l.port}/${l.proto} ${l.info.name}`,
       `${E(l.process)} · ${E(l.ip)}`, l.exposed ? `<span class="tag exp">network</span>` : "", `data-port="${l.port}" data-proc="${E(l.process)}"`)).join("")
       || `<p class="vn-muted" style="padding:8px">Nothing matches.</p>`;
-    if (!s.visibility.complete) html = `<p class="vn-muted" style="padding:4px 8px">${s.visibility.hidden_processes} system processes are hidden; run with sudo to list their ports.</p>` + html;
+    if (!s.visibility.complete) html = `<p class="vn-muted" style="padding:4px 8px">${s.visibility.hidden_processes} system processes are hidden; ${VN.elevate(s)} to list their ports.</p>` + html;
   }
   if (tab === "findings") {
     const rows = s.findings.filter(f => (st.f === "all" || f.severity === st.f) && hit(st.q, f.title, f.detail, f.device));
@@ -602,7 +602,7 @@ VN.start(s => {
   $("job").textContent = VN.jobText(s);
   const w = $("warn");
   const msgs = [];
-  if (!s.visibility.complete) msgs.push(`${s.visibility.hidden_processes} system processes are hidden. Run with sudo to see their ports.`);
+  if (!s.visibility.complete) msgs.push(`${s.visibility.hidden_processes} system processes are hidden. To see their ports, ${VN.elevate(s)}.`);
   if (s.discovery_note) msgs.push(s.discovery_note);
   if (!s.baseline && !s.config.demo) msgs.push("First device sweep is running. Devices found later will be marked new.");
   w.hidden = !msgs.length; w.innerHTML = msgs.map(VN.esc).join("<br>");

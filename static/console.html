@@ -558,7 +558,7 @@ function ports(s) {
     { k: "about", h: "What it is", v: l => l.info.name, r: l => `<span class="dim" style="font-size:12px">${E(l.info.about)}</span>` },
   ];
   const rows = sortRows("ports", s.listening.filter(l => (!portsNet || l.exposed) && hit(filt.ports, l.port, l.process, l.info.name, l.ip, l.proto)), cols);
-  const warn = s.visibility.complete ? "" : `<div class="banner">${s.visibility.hidden_processes} processes owned by other users are not visible. Start the app with <span class="mono">sudo python3 run.py</span> to include system services.</div>`;
+  const warn = s.visibility.complete ? "" : `<div class="banner">${s.visibility.hidden_processes} processes owned by other users are not visible. ${/windows/i.test(s.host.os) ? "Start the app as administrator" : `Start the app with <span class="mono">sudo python3 run.py</span>`} to include system services.</div>`;
   $("p-ports").innerHTML = `${warn}<div class="card"><div class="filters">${filterInput("ports", "Filter by port, program, service…")}
     <label><input type="checkbox" data-pnet ${portsNet ? "checked" : ""}>Reachable from the network only</label></div>
     ${rows.length ? table("ports", rows, cols) : `<p class="vn-muted">No listening ports match.</p>`}${VN.learnBlock("LISTEN")}</div>`;

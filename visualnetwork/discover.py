@@ -433,6 +433,10 @@ def discover(primary, gateway, self_ips, progress=lambda msg, pct: None):
             "is_gateway": ip == gateway, "is_self": ip in self_ips,
             "seen": now, "open_ports": [],
         }
+        if dev["is_self"] and not dev["names"]:
+            # Reverse DNS for our own address can come from the hosts file (Docker Desktop maps it to
+            # host.docker.internal on Windows), so name this computer after itself.
+            dev["names"] = [socket.gethostname()]
         if not dev["vendor"] and dev["upnp"] and dev["upnp"].get("manufacturer"):
             dev["vendor"] = dev["upnp"]["manufacturer"]
         devices[ip] = dev

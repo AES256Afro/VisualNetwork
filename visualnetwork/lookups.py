@@ -65,9 +65,10 @@ def signature(exe):
             res = {"known": True, "signed": True, "authority": who, "chain": auth, "team": team_s, "identifier": ident_s,
                    "apple": os_part, "app_store": app_store, "summary": summary}
     elif IS_WIN:
-        ps = ("$s=Get-AuthenticodeSignature -LiteralPath $args[0];"
+        # Arguments after -Command are joined into the script text, so the path goes in through the environment.
+        ps = ("$s=Get-AuthenticodeSignature -LiteralPath $env:VN_EXE;"
               "[pscustomobject]@{Status=[string]$s.Status;Subject=$s.SignerCertificate.Subject} | ConvertTo-Json -Compress")
-        out = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps, exe], timeout=15)
+        out = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=15, env={**os.environ, "VN_EXE": exe})
         try:
             d = json.loads(out)
             subj = d.get("Subject") or ""

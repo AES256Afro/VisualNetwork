@@ -9,7 +9,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import catalog, discover, local, lookups, paths, scan
+from . import ai, catalog, discover, local, lookups, paths, scan
 from .history import SAMPLE_SECONDS, DemoTraffic, History
 from .knowledge import GLOSSARY, PORTS
 from .pihole import PiHole
@@ -112,9 +112,11 @@ class State:
             return {"pihole_url": "", "pihole_password": ""}
 
     def save_config(self, updates):
-        for k in ("pihole_url", "pihole_password"):
+        for k in ("pihole_url", "pihole_password", "ai_base_url", "ai_model"):
             if k in updates and updates[k] is not None:
                 self.config[k] = str(updates[k]).strip()
+        if "ai_think" in updates:
+            self.config["ai_think"] = bool(updates["ai_think"])
         # The Pi-hole password lives only in this file on this machine.
         os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
         fd = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -442,6 +444,11 @@ def make_handler(state, port):
                         since = 0
                     events, series = state.history.since(since)
                     return self._send(200, {"now": time.time(), "events": events, "series": series})
+                if path == "/api/ai/status":
+                    target, err = ai.resolve(state.config)
+                    return self._send(200, {"base_url": state.config.get("ai_base_url", ""), "model": state.config.get("ai_model", ""), "think": bool(state.config.get("ai_think")),
+                                            "detected": ai.detect_local(), "active": target and {"base_url": target[0], "model": target[1], "server": target[3]},
+                                            "error": err})
                 if path == "/api/catalog":
                     return self._send(200, catalog.catalog_public())
                 if path == "/api/procinfo":
@@ -480,6 +487,8 @@ def make_handler(state, port):
                 if not scan.allowed_target(ip):
                     return self._send(400, {"error": "only private addresses can be scanned"})
                 return self._send(200, {"started": state.start_job("nmap", lambda p: state.run_nmap(ip, p))})
+            if path == "/api/ai/chat":
+                return self._ai_chat(body)
             if path == "/api/whois":
                 # POST (not GET) because it contacts an outside service; the custom header check above keeps other sites from triggering it.
                 if state.demo:
@@ -498,6 +507,33 @@ def make_handler(state, port):
                 state.refresh_pihole()
                 return self._send(200, {"ok": state.pihole_error is None, "error": state.pihole_error, **state.public_config()})
             return self._send(404, {"error": "not found"})
+
+        def _ai_chat(self, body):
+            target, err = ai.resolve(state.config)
+            snap = state.snapshot()
+            events, _ = state.history.since(time.time() - 1800)
+            kind, facts = ai.build_facts(snap, body.get("context"), events, demo=state.demo)
+            history = body.get("messages") or [{"role": "user", "content": ai.opening_question(kind)}]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+
+            def emit(obj):
+                self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
+                self.wfile.flush()
+            try:
+                emit({"type": "start", "context": kind, "question": history[-1]["content"],
+                      "model": target and target[1], "server": target and target[3]})
+                if not target:
+                    emit({"type": "error", "message": err})
+                    return
+                for typ, val in ai.stream_chat(target, facts, history, think=bool(state.config.get("ai_think"))):
+                    emit({"type": typ, "text": val} if typ in ("text", "thinking") else
+                         {"type": typ, "message": val} if typ == "error" else {"type": typ, **val})
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the page closed the panel; stop reading from the model
 
         def _static(self, path):
             if path == "/":

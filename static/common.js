@@ -269,6 +269,7 @@ const VN = (() => {
     return `<div class="vn-detail">
       <div class="vn-detail-head">${icon(d.kind, 28)}<div><h2>${esc(d.display_name)}</h2><p>${esc(d.kind_label)} · ${esc(d.ip)}</p></div></div>
       <div class="vn-actions">
+        <button class="vn-ask" data-act="ask" data-ctx="device" data-id="${esc(d.ip)}">Ask AI</button>
         <button data-act="scan" data-ip="${esc(d.ip)}">${d.scanned ? "Rescan ports" : "Scan ports"}</button>
         ${d.is_new ? `<button data-act="ack" data-ip="${esc(d.ip)}">Mark as known</button>` : ""}
         ${s.config.nmap ? `<button data-act="nmap" data-ip="${esc(d.ip)}">Deep scan (nmap + CVEs)</button>` : `<button disabled title="Install nmap (brew install nmap / nmap.org) to enable CVE lookups">nmap not installed</button>`}
@@ -300,6 +301,7 @@ const VN = (() => {
     const host = p.connections.find(c => c.rhost && c.scope === "public")?.rhost;
     return `<div class="vn-detail">
       <div class="vn-detail-head">${icon("process", 28)}<div><h2>${esc(e?.title || p.name)}</h2><p>${e && e.title !== p.name ? `process "${esc(p.name)}" · ` : ""}PID ${p.pids.join(", ")}</p></div></div>
+      <div class="vn-actions"><button class="vn-ask" data-act="ask" data-ctx="process" data-id="${esc(p.name)}">Ask AI</button></div>
       ${verdictBlock(overall)}
       ${whatIsBlock(e, p.name)}
       ${identityBlock(p.pids[0])}
@@ -324,6 +326,7 @@ const VN = (() => {
       return `<div class="vn-portx"><div>${portChip({ port: p })}</div><p>${esc(i.about || (p >= 49152 ? "A temporary port on the other side: this is an incoming connection, or a peer-to-peer link." : "No well-known service uses this port."))}</p>${sus && r.scope === "public" ? `<p class="v-${sus.level}">${esc(sus.text)}</p>` : ""}</div>`; }).join("");
     return `<div class="vn-detail">
       <div class="vn-detail-head">${icon("globe", 28)}<div><h2>${esc(remoteLabel(r))}</h2><p>${esc(org)} · ${esc(r.ip)} · ${esc(r.scope)}</p></div></div>
+      <div class="vn-actions"><button class="vn-ask" data-act="ask" data-ctx="remote" data-id="${esc(r.ip)}">Ask AI</button></div>
       ${verdictBlock(a)}
       <section><h3>Who runs this server</h3><p><b>${esc(org)}</b>. ${r.org_about ? esc(r.org_about) : ""}</p><p class="vn-muted">${how}${r.host ? ` Reverse DNS name: ${esc(r.host)}. The owner of the address sets that name, so treat it as a hint.` : " It has no reverse DNS name."}</p>
         ${r.scope === "public" ? `<div data-whois="${esc(r.ip)}"><div class="vn-actions"><button data-act="whois" data-ip="${esc(r.ip)}">Look up the owner (RDAP)</button></div><p class="vn-muted">Asks the regional internet registry who holds this address. Sends only the IP address.</p></div>${externalLookups(r.ip)}` : learnBlock(r.scope === "private" ? "ARP" : "GATEWAY")}</section>
@@ -341,6 +344,7 @@ const VN = (() => {
     const sus = catalog?.suspicious_ports?.[port];
     return `<div class="vn-detail">
       <div class="vn-detail-head">${icon("port", 28)}<div><h2>Port ${port}</h2><p>${esc(info.name)}</p></div></div>
+      <div class="vn-actions"><button class="vn-ask" data-act="ask" data-ctx="port" data-id="${esc(port)}">Ask AI</button></div>
       <section><h3>What it is</h3><p>${esc(info.about || "No well-known service is registered for this port.")}</p>${info.risk_note ? `<div class="vn-finding sev-${info.risk >= 3 ? "high" : "medium"}"><span class="vn-sev">Why it matters</span><div><p>${esc(info.risk_note)}</p></div></div>` : ""}</section>
       ${local.length ? `<section><h3>On this computer</h3>${local.map(l => `<div class="vn-kv"><span>${esc(l.process)}</span><b>${l.proto} ${esc(l.ip)} ${l.exposed ? "(network)" : "(local only)"}</b></div>`).join("")}</section>` : ""}
       ${sus ? `<section><h3>If you see it going out to the internet</h3><p class="v-${sus.level}">${esc(sus.text)}</p></section>` : ""}
@@ -394,12 +398,146 @@ const VN = (() => {
         if (p) { root.innerHTML = processDetail(p, snap); bindActions(root); }
       }
     });
-    root.querySelectorAll("[data-act]:not([data-act=whois])").forEach(b => b.onclick = () => {
+    root.querySelectorAll("[data-act=ask]").forEach(b => b.onclick = () => askAI({ type: b.dataset.ctx, id: b.dataset.id }));
+    root.querySelectorAll("[data-act]:not([data-act=whois]):not([data-act=ask])").forEach(b => b.onclick = () => {
       b.disabled = true; b.textContent = "Started…";
       if (b.dataset.act === "scan") scan([b.dataset.ip]);
       if (b.dataset.act === "nmap") nmap(b.dataset.ip);
       if (b.dataset.act === "ack") ack([b.dataset.ip]);
       if (b.dataset.act === "pihole") { b.disabled = false; b.textContent = "Pi-hole settings"; piholeDialog(); }
+    });
+  }
+
+
+  // ---------- AI assistant (local model through an OpenAI-compatible server) ----------
+  let aiState = { ctx: null, messages: [], busy: false, ctrl: null };
+  function mdLite(t) {
+    const inline = x => x.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,;:])/g, "$1<i>$2</i>");
+    let html = "", list = false, code = null;
+    for (const line of esc(t).split("\n")) {
+      if (/^\s*```/.test(line)) {
+        if (code === null) { if (list) { html += "</ul>"; list = false; } code = []; }
+        else { html += `<pre class="vn-pre">${code.join("\n").trim()}</pre>`; code = null; }
+        continue;
+      }
+      if (code !== null) { code.push(line); continue; }
+      const li = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/), h = line.match(/^\s*#{1,6}\s+(.*)/);
+      if (li) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(li[1])}</li>`; continue; }
+      if (list) { html += "</ul>"; list = false; }
+      if (h) html += `<h4>${inline(h[1])}</h4>`;
+      else if (/^\s*(\*\*\*|---|___)\s*$/.test(line)) html += "<hr>";
+      else if (line.trim()) html += `<p>${inline(line)}</p>`;
+    }
+    if (code !== null) html += `<pre class="vn-pre">${code.join("\n").trim()}</pre>`;
+    return html + (list ? "</ul>" : "");
+  }
+  function aiDrawer() {
+    let el = document.getElementById("vn-ai");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "vn-ai";
+    el.className = "vn-ai";
+    el.innerHTML = `<header><b>Ask AI</b><span class="vn-ai-model"></span><button class="vn-ai-gear" title="AI settings" aria-label="AI settings">${icon("process", 15)}</button><button class="vn-ai-x" aria-label="Close">×</button></header>
+      <div class="vn-ai-log"></div>
+      <form class="vn-ai-form"><input placeholder="Ask a follow-up…" autocomplete="off"><button>Send</button></form>
+      <p class="vn-ai-note">Answers come from a model on this computer and only use the facts VisualNetwork collected. It can be wrong; the verdicts in the panels are the app's own rules.</p>`;
+    document.body.appendChild(el);
+    el.querySelector(".vn-ai-x").onclick = () => { aiState.ctrl?.abort(); el.classList.remove("open"); };
+    el.querySelector(".vn-ai-gear").onclick = aiSettings;
+    el.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      const i = el.querySelector("input"), q = i.value.trim();
+      if (q && !aiState.busy) { i.value = ""; aiSend(q); }
+    };
+    return el;
+  }
+  function aiRender() {
+    const log = aiDrawer().querySelector(".vn-ai-log");
+    log.innerHTML = aiState.messages.map(m => m.role === "user" ? `<div class="vn-ai-q">${esc(m.content)}</div>`
+      : `<div class="vn-ai-a">${m.error ? `<p class="v-danger">${esc(m.error)}</p>` : m.content ? mdLite(m.content)
+        : `<p class="vn-muted">${m.thinking ? "Thinking…" : "Waiting for the model…"}</p>`}</div>`).join("");
+    log.scrollTop = log.scrollHeight;
+  }
+  function askAI(ctx, question) {
+    const el = aiDrawer();
+    el.classList.add("open");
+    aiState.ctrl?.abort();
+    aiState = { ctx, messages: [], busy: false, ctrl: null };
+    aiSend(question || null);
+  }
+  async function aiSend(question) {
+    const el = aiDrawer();
+    if (question) aiState.messages.push({ role: "user", content: question });
+    const answer = { role: "assistant", content: "" };
+    const history = aiState.messages.filter(m => !m.error).map(m => ({ role: m.role, content: m.content }));
+    aiState.messages.push(answer);
+    aiState.busy = true;
+    aiRender();
+    aiState.ctrl = new AbortController();
+    try {
+      const r = await fetch("/api/ai/chat", {
+        method: "POST", signal: aiState.ctrl.signal,
+        headers: { "Content-Type": "application/json", "X-VisualNetwork": "1" },
+        body: JSON.stringify({ context: aiState.ctx, messages: history.length ? history : null }),
+      });
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const line = buf.slice(0, i).replace(/^data: ?/, "");
+          buf = buf.slice(i + 2);
+          let ev;
+          try { ev = JSON.parse(line); } catch { continue; }
+          if (ev.type === "start") {
+            // The opening question is chosen by the server for the panel's context; show it as the user's.
+            if (!question) aiState.messages.splice(aiState.messages.length - 1, 0, { role: "user", content: ev.question });
+            el.querySelector(".vn-ai-model").textContent = ev.model ? `${ev.model} · ${ev.server}` : "";
+          }
+          if (ev.type === "text") answer.content += ev.text;
+          if (ev.type === "thinking") answer.thinking = true;
+          if (ev.type === "error") answer.error = ev.message;
+          if (ev.type === "done" && ev.finish_reason === "length") answer.content += "\n\n*(Answer cut off at the length limit.)*";
+          aiRender();
+        }
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") { answer.error = "Could not reach VisualNetwork's server: " + e.message; aiRender(); }
+    }
+    aiState.busy = false;
+  }
+  async function aiSettings() {
+    let dlg = document.getElementById("vn-ai-settings");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "vn-ai-settings";
+      dlg.className = "vn-dialog";
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `<form method="dialog"><h2>AI assistant</h2><p>Checking for local model servers…</p></form>`;
+    dlg.showModal();
+    const st = await api("/api/ai/status");
+    const servers = st.detected.filter(x => x.up);
+    const opts = servers.flatMap(sv => sv.models.map(m => `<option value="${esc(sv.base_url)}|${esc(m)}" ${st.model === m ? "selected" : ""}>${esc(m)}${sv.loaded.includes(m) ? " (loaded)" : ""} · ${esc(sv.name)}</option>`)).join("");
+    dlg.innerHTML = `<form method="dialog">
+      <h2>AI assistant</h2>
+      <p>Uses a model running on this computer (LM Studio, Ollama or llama.cpp). Your network data does not leave the machine.</p>
+      ${servers.length ? `<label>Model<select name="pick"><option value="">Automatic: whatever model is loaded in ${esc(servers[0].name)}</option>${opts}</select></label>`
+        : `<p class="v-caution">No local model server is running. In LM Studio open the Developer tab and start the server (or run <code>lms server start</code>), or start Ollama.</p>`}
+      <label>Custom OpenAI-compatible server URL (optional)<input name="base" placeholder="http://127.0.0.1:1234/v1" value="${esc(st.base_url || "")}"></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="think" ${st.think ? "checked" : ""} style="width:auto;margin:0">Let the model think before answering (much slower; can help larger models)</label>
+      <p class="vn-muted">${st.active ? `Now using <b>${esc(st.active.model)}</b> on ${esc(st.active.server)}.` : esc(st.error || "")}</p>
+      <menu><button value="cancel" formnovalidate>Close</button><button value="save" class="primary">Save</button></menu></form>`;
+    dlg.querySelector("form").addEventListener("submit", async e => {
+      if (e.submitter?.value !== "save") return;
+      e.preventDefault();
+      const f = e.target, pick = f.pick?.value || "";
+      const [pb, pm] = pick ? pick.split("|") : ["", ""];
+      await api("/api/config", { ai_base_url: f.base.value.trim() || pb, ai_model: pm, ai_think: f.think.checked });
+      dlg.close();
     });
   }
 
@@ -459,7 +597,7 @@ const VN = (() => {
   const VIEWS = [["constellation.html", "Constellation"], ["console.html", "Console"], ["orbit.html", "Orbit"], ["pulse.html", "Pulse"], ["flow.html", "Flow"], ["guide.html", "Field Guide"]];
   const viewLinks = cur => VIEWS.map(([f, n]) => `<a href="${f}"${f === cur ? ' aria-current="page"' : ""}>${n}</a>`).join("");
 
-  return { verdictBadge, verdictBlock, mergeAssess, whatIsBlock, controlBlock, LEVEL_LABEL, LEVELS, get catalog() { return catalog; },
+  return { askAI, aiSettings, verdictBadge, verdictBlock, mergeAssess, whatIsBlock, controlBlock, LEVEL_LABEL, LEVELS, get catalog() { return catalog; },
     start, refresh, discover, scan, nmap, api, ack, history, fmtRate, VIEWS, viewLinks, orgOf, remoteLabel, esc, bytes, ago, icon, processes, stats, narrate,
     deviceDetail, processDetail, remoteDetail, portDetail, piholeDetail, ICON_PATHS, portChip, findingList, learnBlock, bindActions, piholeDialog, jobText,
     get snap() { return snap; }, get learn() { return learn; }, SEV };

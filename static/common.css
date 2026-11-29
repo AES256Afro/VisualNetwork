@@ -93,3 +93,26 @@ p.v-danger, li.v-danger { color: var(--vn-high); }
 .vn-portx .vn-chip { margin-right: 4px; }
 .vn-detail a { color: var(--vn-accent); }
 .vn-whois { margin-top: 6px; }
+
+/* AI assistant drawer */
+.vn-ask { border-color: var(--vn-accent) !important; color: var(--vn-accent) !important; }
+.vn-ai { position: fixed; z-index: 30; right: 16px; bottom: 16px; width: min(460px, calc(100% - 32px)); height: min(70vh, 640px); display: none; flex-direction: column;
+  background: var(--vn-panel); color: var(--vn-fg); border: 1px solid var(--vn-line); border-radius: 12px; box-shadow: 0 16px 50px rgb(0 0 0 / .35); font-size: 13px; line-height: 1.5; }
+.vn-ai.open { display: flex; }
+.vn-ai header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--vn-line); position: static; background: none; backdrop-filter: none; }
+.vn-ai header b { font-size: 14px; }
+.vn-ai-model { color: var(--vn-muted); font-size: 11px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-ai header button { background: var(--vn-inset); color: var(--vn-fg); border: 1px solid var(--vn-line); border-radius: 6px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; }
+.vn-ai-log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.vn-ai-q { align-self: flex-end; background: color-mix(in srgb, var(--vn-accent) 16%, transparent); border-radius: 10px 10px 2px 10px; padding: 7px 10px; max-width: 85%; }
+.vn-ai-a { background: var(--vn-inset); border-radius: 10px 10px 10px 2px; padding: 8px 12px; }
+.vn-ai-a p { margin: 4px 0; }
+.vn-ai-a h4 { margin: 10px 0 4px; font-size: 13px; }
+.vn-ai-a ul { margin: 4px 0; padding-left: 18px; }
+.vn-ai-a hr { border: 0; border-top: 1px solid var(--vn-line); margin: 8px 0; }
+.vn-ai-a code { font: 12px ui-monospace, Menlo, monospace; background: color-mix(in srgb, var(--vn-fg) 8%, transparent); padding: 0 4px; border-radius: 4px; }
+.vn-ai-form { display: flex; gap: 6px; padding: 10px 12px 4px; border-top: 1px solid var(--vn-line); }
+.vn-ai-form input { flex: 1; background: var(--vn-inset); border: 1px solid var(--vn-line); color: var(--vn-fg); border-radius: 8px; padding: 7px 10px; font: inherit; }
+.vn-ai-form button { background: var(--vn-accent); border: 0; color: var(--vn-on-accent, #fff); border-radius: 8px; padding: 0 12px; font-weight: 600; }
+.vn-ai-note { margin: 0; padding: 4px 12px 10px; color: var(--vn-muted); font-size: 11px; }
+.vn-dialog select { display: block; width: 100%; margin-top: 4px; padding: 8px; border-radius: 6px; border: 1px solid var(--vn-line); background: var(--vn-inset); color: var(--vn-fg); font: inherit; }

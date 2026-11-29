@@ -29,7 +29,7 @@ sudo .venv/bin/python run.py        # macOS: also see ports owned by system proc
 
 Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it off). Known devices are remembered in `data/devices.json`: anything that joins after the first sweep is marked new until you mark it known, and devices that stop answering stay on the map as offline.
 
-On Windows, run from an Administrator terminal to see every process's ports.
+On Windows every program's ports are visible without admin rights. Run as Administrator to also see the user and command line of system processes. When Windows Defender Firewall asks whether to allow Python, allow it on private networks: mDNS and UPnP replies are dropped otherwise, so devices appear without names.
 
 ## Desktop app
 
@@ -52,6 +52,8 @@ The app is signed ad hoc, not notarized, so the first time you open a copy downl
   ```
 
 An app you build yourself with `build.py` is not flagged and opens directly.
+
+On Windows, unzip `VisualNetwork-<version>-windows-x64.zip` anywhere and run `VisualNetwork.exe` from the `VisualNetwork` folder. The exe is not code-signed, so SmartScreen says *Windows protected your PC*: click **More info**, then **Run anyway**. Allow the firewall prompt on private networks. The window uses the Microsoft Edge WebView2 Runtime, which ships with Windows 11 (install it from Microsoft on Windows 10 if the window stays blank).
 
 ### Local Network access
 
@@ -110,6 +112,6 @@ static/*.html              launcher (index.html), the five views and the Field G
 
 ## Open
 
-- The macOS app is not notarized (needs an Apple Developer Program membership and a Developer ID certificate), so every downloaded copy needs the Open Anyway step above. The Windows build has not been made or tested.
+- The macOS app is not notarized (needs an Apple Developer Program membership and a Developer ID certificate), so every downloaded copy needs the Open Anyway step above. The Windows exe is not code-signed either, so SmartScreen warns on first launch, and some antivirus tools flag PyInstaller builds.
 - Sweeps are limited to a /24; larger subnets sweep only the /24 around this computer.
-- Windows path is written against `netstat`/`route`/`arp` output formats but has not been run on Windows yet.
+- Windows is tested on Windows 11 with English system language. Other languages should work (tool output is decoded with the OEM code page and the firewall state comes from PowerShell) but have not been tried.

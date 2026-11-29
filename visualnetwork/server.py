@@ -145,6 +145,11 @@ class State:
             try:
                 fn(progress)
                 self.jobs[name].update(state="done", pct=100, finished=time.time())
+            except RuntimeError as e:
+                if "interpreter shutdown" in str(e):
+                    return  # the window closed while a job was running; nothing to report
+                traceback.print_exc()
+                self.jobs[name].update(state="error", error=str(e), finished=time.time())
             except Exception as e:
                 traceback.print_exc()
                 self.jobs[name].update(state="error", error=str(e), finished=time.time())

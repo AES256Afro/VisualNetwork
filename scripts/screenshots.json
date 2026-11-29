@@ -1,0 +1,46 @@
+{
+  "base": "http://localhost:8790",
+  "shots": [
+    {"name": "constellation", "path": "/constellation.html", "wait": 7000,
+     "steps": [{"js": "document.getElementById('tX')?.click()", "wait": 1500}]},
+    {"name": "constellation-device", "path": "/constellation.html", "wait": 7000,
+     "steps": [{"js": "document.getElementById('tX')?.click(); focusNode('d:192.168.1.50')", "wait": 2500}]},
+    {"name": "index-light", "path": "/", "wait": 3000, "scheme": "light"},
+    {"name": "index-dark", "path": "/", "wait": 3000, "scheme": "dark"},
+    {"name": "console-light", "path": "/console.html#overview", "wait": 6000, "scheme": "light", "history": true,
+     "steps": [{"js": "document.querySelector('[data-seg=\"range\"] button').click()", "wait": 2500}]},
+    {"name": "console-dark", "path": "/console.html#overview", "wait": 6000, "scheme": "dark", "history": true,
+     "steps": [{"js": "document.querySelector('[data-seg=\"range\"] button').click()", "wait": 2500}]},
+    {"name": "orbit-light", "path": "/orbit.html", "wait": 6000, "scheme": "light"},
+    {"name": "orbit-dark", "path": "/orbit.html", "wait": 6000, "scheme": "dark"},
+    {"name": "pulse", "path": "/pulse.html", "wait": 6000, "history": true,
+     "steps": [{"js": "document.querySelector('button[data-w=\"300\"]').click()", "wait": 3000}]},
+    {"name": "flow-light", "path": "/flow.html#traffic", "wait": 6000, "scheme": "light"},
+    {"name": "flow-dark", "path": "/flow.html#traffic", "wait": 6000, "scheme": "dark"},
+    {"name": "guide-light", "path": "/guide.html", "wait": 6000, "scheme": "light"},
+    {"name": "guide-dark", "path": "/guide.html", "wait": 6000, "scheme": "dark"},
+    {"name": "ask-ai-light", "path": "/guide.html", "wait": 6000, "scheme": "light", "model": true,
+     "steps": [{"js": "VN.askAI({type: 'device', id: '192.168.1.50'})", "wait": 28000}]},
+    {"name": "ask-ai-dark", "path": "/guide.html", "wait": 6000, "scheme": "dark", "model": true,
+     "steps": [{"js": "VN.askAI({type: 'device', id: '192.168.1.50'})", "wait": 28000}]}
+  ],
+  "gif": {
+    "name": "animations", "fps": 8, "width": 880,
+    "scenes": [
+      {"name": "constellation", "path": "/constellation.html", "wait": 2600,
+       "steps": [{"js": "document.getElementById('tX')?.click()", "wait": 3400},
+                 {"js": "focusNode('d:192.168.1.50')", "wait": 3200},
+                 {"js": "select(null); openDrawer('findings')", "wait": 2600},
+                 {"js": "openDrawer(null); userMoved = false; fitted = 0", "wait": 1400}]},
+      {"name": "orbit", "path": "/orbit.html", "scheme": "light", "wait": 6000,
+       "steps": [{"wait": 900},
+                 {"js": "document.getElementById('bTour').click()", "wait": 2400},
+                 {"js": "document.getElementById('tNext').click()", "wait": 2400},
+                 {"js": "document.getElementById('tNext').click()", "wait": 2400}]},
+      {"name": "flow", "path": "/flow.html#traffic", "scheme": "light", "wait": 6000,
+       "steps": [{"wait": 900},
+                 {"js": "document.querySelector('[data-mode=exposure]').click()", "wait": 2400},
+                 {"js": "document.querySelector('[data-mode=traffic]').click()", "wait": 2400}]}
+    ]
+  }
+}

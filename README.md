@@ -157,6 +157,19 @@ Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it 
 
 On macOS this builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip`; on Windows, `dist/VisualNetwork/VisualNetwork.exe` and `dist/VisualNetwork-<version>-windows-x64.zip`. A copy you build yourself is not quarantined and opens directly.
 
+### Update the screenshots
+
+The README images come from the demo network. Start a demo server, then run the script (Node 22 or later and Google Chrome):
+
+```bash
+.venv/bin/python run.py --demo --no-browser --port 8790
+node scripts/screenshots.mjs shots              # every screenshot into docs/screenshots
+node scripts/screenshots.mjs shots pulse        # only the named ones
+node scripts/screenshots.mjs gif                # docs/screenshots/animations.gif
+```
+
+It refuses to run against a server showing live data. Console and Pulse wait until the demo has five minutes of history, and the Ask AI shots are skipped when no local model server is running. The shots and the GIF's scenes are listed in `scripts/screenshots.json`.
+
 ## What it collects
 
 - **This computer:** interfaces, listening TCP and UDP sockets and whether they are bound to all interfaces, live connections with the owning process, firewall state. On macOS without sudo, processes owned by other users are hidden and the app says how many.
@@ -192,6 +205,8 @@ visualnetwork/paths.py        file locations from source and when packaged
 visualnetwork/demo.py         sample network for --demo
 static/                       the views, shared panels and styles
 scripts/gen_field_guide.py    writes docs/FIELD-GUIDE.md
+scripts/screenshots.mjs       README screenshots and animation (headless Chrome)
+scripts/make_gif.py           assembles the animation frames into a GIF
 ```
 
 ## Limits

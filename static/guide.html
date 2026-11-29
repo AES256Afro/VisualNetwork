@@ -123,7 +123,7 @@ function now(s) {
   const devs = s.devices.filter(d => (d.open_ports || []).length);
   const job = s.jobs.whois?.state === "running" ? s.jobs.whois.msg : "";
   return `<p class="lead">Everything on this computer that is using the network right now, and what is listening on your other devices, explained in plain words. Click anything for the full breakdown: what it is, who signed it, where it connects, whether that is normal, and how to stop it.</p>
-    <div class="tools"><button class="btn primary" id="bWho" ${job ? "disabled" : ""}>Identify unknown servers</button><button class="btn" id="bExport">Export report (Markdown)</button><span class="job">${E(job)}</span></div>
+    <div class="tools"><button class="btn primary" id="bAsk">Ask AI about my network</button><button class="btn" id="bAiSet">AI settings</button><button class="btn" id="bWho" ${job ? "disabled" : ""}>Identify unknown servers</button><button class="btn" id="bExport">Export report (Markdown)</button><span class="job">${E(job)}</span></div>
     <div class="summary"><div><b>${procs.length}</b><span>apps using the network</span></div><div><b>${servers.length}</b><span>internet servers</span></div>
       <div><b style="color:var(--vn-high)">${counts.danger}</b><span>look dangerous</span></div><div><b style="color:var(--vn-medium)">${counts.caution}</b><span>check you set them up</span></div>
       <div><b>${counts.info}</b><span>worth a look</span></div><div><b>${unknownServers}</b><span>servers not fully identified</span></div></div>
@@ -145,6 +145,8 @@ function bindNow() {
   $("main").querySelectorAll("[data-dev]").forEach(el => el.onclick = () => fly({ t: "device", id: el.dataset.dev }));
   $("bWho") && ($("bWho").onclick = async () => { $("bWho").disabled = true; await VN.api("/api/whois_unknown", {}); VN.refresh(); });
   $("bExport") && ($("bExport").onclick = exportReport);
+  $("bAsk") && ($("bAsk").onclick = () => VN.askAI({ type: "network" }));
+  $("bAiSet") && ($("bAiSet").onclick = () => VN.aiSettings());
 }
 
 // ---------- reference ----------

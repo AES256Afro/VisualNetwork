@@ -57,6 +57,15 @@ An app you build yourself with `build.py` is not flagged and opens directly.
 
 On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. Rebuilding changes the signature, and macOS may ask again.
 
+## AI assistant (local model)
+
+Every detail panel has an **Ask AI** button, and the Field Guide has **Ask AI about my network**. The question goes to a model running on this computer through any OpenAI-compatible server: LM Studio, Ollama and llama.cpp are found automatically, and the model already loaded in LM Studio is used unless you pick another in **AI settings**. Nothing about your network leaves the machine.
+
+- The model gets a compact set of facts for the thing you asked about (field guide entry, verdict reasons, signature, parent process, connections grouped by organisation, open ports), about 200 to 1,500 tokens.
+- It is advisory only: it cannot scan, block or change anything, and the app's own verdicts stay the source of truth. Names, banners, DNS names and other text reported by devices are passed as untrusted data, since a hostile device can put instructions in its name.
+- Reasoning models (Gemma 4, Qwen 3.5) are asked not to think first (`reasoning_effort: "none"`): with Gemma 4 E4B that turns a cut-off answer into a complete one that starts in under a second. "Let the model think" in AI settings turns it back on.
+- In LM Studio, start the server from the Developer tab (or `lms server start`) and load a model. Small models (4B to 9B) work for explanations; they can still get details wrong.
+
 ## What it collects
 
 - **This computer**: interfaces, listening TCP/UDP sockets and whether they are bound to all interfaces (reachable from the LAN), established connections with the owning process, firewall state. Uses `psutil`; on macOS without sudo, processes owned by other users are hidden and the UI says how many.
@@ -91,6 +100,7 @@ visualnetwork/knowledge.py port reference and glossary used by the UI
 visualnetwork/catalog.py   field guide engine: program and organisation matching, verdicts
 visualnetwork/catalog_data.py  field guide text: programs and organisations
 visualnetwork/lookups.py   code signatures, parent processes, RDAP owner lookups
+visualnetwork/ai.py        local model assistant: server detection, facts for each question, streaming
 scripts/gen_field_guide.py writes docs/FIELD-GUIDE.md
 visualnetwork/history.py   background sampler, event log, throughput series
 visualnetwork/demo.py      sample network for --demo

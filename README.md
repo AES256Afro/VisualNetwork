@@ -112,6 +112,8 @@ To set it up in LM Studio: download a model, load it, and start the server from 
 
 The window uses the Microsoft Edge WebView2 Runtime, which ships with Windows 11. On Windows 10, install it from Microsoft if the window stays blank.
 
+Windows Defender's machine-learning check has flagged the unsigned exe as `Trojan:Win32/Bearfoos.A!ml`. The `!ml` suffix means a model's guess, not a match against known malware, and it is common for apps packaged with PyInstaller. If Defender blocks it, run from source or allow the file in Windows Security after checking it came from the release page.
+
 Settings, the device list and the log are kept in `~/Library/Application Support/VisualNetwork` on macOS and `%APPDATA%\VisualNetwork` on Windows.
 
 ## Run from source

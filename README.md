@@ -1,117 +1,187 @@
 # VisualNetwork
 
-Local web app that shows everything on your network: each device on the LAN, every port open on this computer and the program behind it, who each app talks to on the internet, Pi-hole DNS activity per device, and a basic vulnerability scan. Runs on macOS and Windows (Linux mostly works).
+See every device on your network, every port open on your computer and the program behind it, and every server your apps talk to. Each one comes with a plain-language explanation and a verdict on whether it looks normal. Runs on macOS and Windows; everything stays on your computer.
 
-Five views share one backend and the same live data; each links to the others:
+![Constellation view: devices on the network on the left, this computer and its apps in the middle, internet organisations on the right](docs/screenshots/constellation.webp)
 
-| Page | Style | Good for |
-|---|---|---|
-| `constellation.html` | Dark force graph with animated traffic, list drawers (devices, ports, findings, activity, DNS, learn) that fly the graph to what you click | Exploring |
-| `console.html` | Dashboard: KPI tiles, sortable tables, activity log, findings export | Investigating |
-| `orbit.html` | Radial rings (computer, apps, LAN, internet) with plain-English notes, a guided tour and a quiz | Learning |
-| `pulse.html` | Live timeline: bandwidth, connection lifetimes per app, device and scan events, DNS | Watching |
-| `flow.html` | Sankey: apps to ports to organisations, devices to DNS domains, devices to exposed services | Seeing where traffic goes |
-| `guide.html` | Field Guide: every app, server and open port explained, a searchable reference, the warning signs, and a Markdown report export | Knowing what everything is |
+**[Download the latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest)**: `VisualNetwork-<version>-macos-arm64.zip` (Apple Silicon) or `VisualNetwork-<version>-windows-x64.zip` (Windows 10 and 11). Install steps are [below](#install).
 
-Every detail panel in every view answers the same questions: what is this program or server, who signed it and what started it, where does it connect and who runs those servers, does it look normal (with the reasons), and how to stop or allow it. The reference text is in `visualnetwork/catalog_data.py` and `visualnetwork/knowledge.py`; [docs/FIELD-GUIDE.md](docs/FIELD-GUIDE.md) is generated from it (`python3 scripts/gen_field_guide.py`).
+## Features
 
-## Run
+- **Devices on your network.** Ping sweep, ARP table, Bonjour (mDNS) and UPnP discovery, MAC vendor lookup, and a guess at each device's type (router, camera, TV, phone, printer, smart plug, NAS). Devices are remembered between runs: new ones are flagged until you mark them known, and devices that stop answering stay on the map as offline.
+- **Ports and programs on this computer.** Every listening port with the program that owns it, and whether other devices can reach it. Every live connection with the program that opened it and the organisation that runs the other end.
+- **Port scan and findings.** Scans 45 common ports on your own devices and flags Telnet, exposed databases, Remote Desktop, Android debug, open camera streams, logins over plain HTTP, UPnP on the router and old SSH servers. With `nmap` installed, a deep scan adds CVE lookups for the software versions it finds.
+- **Field Guide.** Reference text for 265 programs, 86 organisations and 138 ports. Click anything to see what it is, who signed it, what started it, where it connects, whether that looks normal and why, and how to stop or allow it.
+- **AI assistant.** Ask a model running on your own computer (LM Studio, Ollama or llama.cpp) about any finding. It answers from the facts the app collected.
+- **Pi-hole.** Connect a Pi-hole (v5 or v6) to see which device looks up which domain, with blocked lookups marked.
+- **History.** Connections and ports opening and closing, devices joining and leaving, scans, and bandwidth, sampled every 3 seconds for the last hour.
+- **Reports.** Export everything on the network, with explanations and verdicts, as a Markdown file. Export findings as CSV or JSON.
 
-Needs Python 3.10+ and `psutil`. The native window also needs `pywebview`.
+## Views
+
+Five views of the same live data, plus the Field Guide. Each one links to the others.
+
+### Constellation
+
+A live graph: your network on the left, this computer and its apps in the middle, the internet on the right. Dots move along active connections. Drawers list devices, ports, findings, activity, DNS and reference text; click an item and the graph flies to it.
+
+![A camera selected in Constellation: its open ports explained, with Telnet flagged as dangerous](docs/screenshots/constellation-device.webp)
+
+### Console
+
+A dashboard with bandwidth, sortable tables for devices, ports, connections and DNS, an activity log, findings with export, and multi-select port scans.
+
+![Console overview: device, port, connection and finding counts, a bandwidth chart and a topology strip](docs/screenshots/console.webp)
+
+### Orbit
+
+Rings from the centre out: this computer, its apps, your devices, the internet. The side column describes what is happening in plain sentences. A guided tour walks through your own network, and a lesson library and quiz explain ports and concepts.
+
+![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them](docs/screenshots/orbit.webp)
+
+### Pulse
+
+A timeline of the last hour: bandwidth, each connection as a bar from open to close, devices joining and leaving, scans, and DNS lookups. Drag to select a time range; scrub back through history.
+
+![Pulse: bandwidth chart above swimlanes of connection bars for each app](docs/screenshots/pulse.webp)
+
+### Flow
+
+Sankey diagrams in three modes: apps to services to organisations, devices to the domains they look up, and devices to the services they expose by risk level.
+
+![Flow: apps on the left, services in the middle, organisations on the right](docs/screenshots/flow.webp)
+
+### Field Guide
+
+Everything using the network right now, with anything flagged at the top. A searchable reference of programs, organisations and ports, and a page on the warning signs the verdicts are based on.
+
+![Field Guide: counts by verdict, flagged apps first, then every app with what it is and who it talks to](docs/screenshots/guide.webp)
+
+The same reference is in [docs/FIELD-GUIDE.md](docs/FIELD-GUIDE.md).
+
+## Verdicts
+
+Every program, connection, server and port gets one of four verdicts, with the reasons listed:
+
+| Verdict | Meaning |
+|---|---|
+| Looks normal | A known program talking to the kind of service it normally uses. |
+| Worth a look | Unusual or not identified. Usually fine. |
+| Check you set this up | Could be legitimate: remote access tools, tunnels, services other devices can reach. |
+| Looks dangerous | Matches a pattern used by malware or attackers. |
+
+Signals that raise a verdict: a system process name running from outside the system folders, a program running from Downloads or a temp folder, remote access and tunnel software, a command shell holding an internet connection, connections to known backdoor or mining ports, Telnet or Windows file sharing to the internet, and risky services reachable from other devices.
+
+Program signatures are read live (`codesign` on macOS, Authenticode on Windows), so "Signed by Google LLC" or "Installed from the Mac App Store" comes from the file itself. **Look up the owner** asks the regional internet registry (RDAP) who holds a server's address.
+
+## AI assistant
+
+**Ask AI** in any detail panel, or **Ask AI about my network** in the Field Guide, sends the question to a model on your computer. LM Studio, Ollama and llama.cpp are found automatically, and the model already loaded in LM Studio is used.
+
+![The AI drawer explaining what to fix on a camera with Telnet, an embedded web server and an open video stream](docs/screenshots/ask-ai.webp)
+
+- Nothing about your network leaves the machine.
+- The model gets a compact set of facts for the item you asked about (200 to 1,500 tokens) and answers from those.
+- It cannot scan, block or change anything, and it is told not to overrule the app's verdicts.
+- Text reported by devices (names, banners, DNS names) is passed as untrusted data, since a hostile device can put instructions in its name.
+- Reasoning models (Gemma 4, Qwen 3.5) are asked to answer without reasoning first. On Gemma 4 E4B the answer then starts in under a second instead of being cut off. "Let the model think" in AI settings turns reasoning back on.
+
+Small models (4B to 9B parameters) are enough for explanations, and can still get details wrong.
+
+To set it up in LM Studio: download a model, load it, and start the server from the Developer tab (or run `lms server start`).
+
+## Install
+
+### macOS (Apple Silicon)
+
+1. Download `VisualNetwork-<version>-macos-arm64.zip` from the [latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest), unzip it and drag **VisualNetwork.app** to Applications.
+2. Open it. The app is signed ad hoc, not notarized, so macOS says *"VisualNetwork" Not Opened: Apple could not verify "VisualNetwork" is free of malware*. Click **Done**. Right-click > Open no longer gets past this on macOS 15 and later.
+3. Open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** next to the VisualNetwork message and confirm. Or run:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/VisualNetwork.app
+   ```
+
+4. When macOS asks for **Local Network** access, allow it. Without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app. To change it later: System Settings > Privacy & Security > Local Network. Each new version has a new signature, so macOS may ask again.
+
+### Windows 10 and 11
+
+1. Download `VisualNetwork-<version>-windows-x64.zip`, unzip it anywhere and run `VisualNetwork.exe` in the `VisualNetwork` folder.
+2. The exe is not code-signed, so SmartScreen says *Windows protected your PC*. Click **More info**, then **Run anyway**.
+3. When Windows Defender Firewall asks, allow VisualNetwork on **private** networks. Without this, devices still appear but without their names.
+
+The window uses the Microsoft Edge WebView2 Runtime, which ships with Windows 11. On Windows 10, install it from Microsoft if the window stays blank.
+
+Settings, the device list and the log are kept in `~/Library/Application Support/VisualNetwork` on macOS and `%APPDATA%\VisualNetwork` on Windows.
+
+## Run from source
+
+Needs Python 3.10 or later. Python 3.13 is the safest choice on Windows, where the native window depends on pythonnet.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python run.py             # browser version, opens http://127.0.0.1:8765
-.venv/bin/python app.py             # same app in its own window
-.venv/bin/python run.py --demo      # sample home network, no scanning
+.venv/bin/python run.py             # in your browser at http://127.0.0.1:8765
+.venv/bin/python app.py             # in its own window
+.venv/bin/python run.py --demo      # a sample home network, no scanning
 sudo .venv/bin/python run.py        # macOS: also see ports owned by system processes
 ```
 
-Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it off). Known devices are remembered in `data/devices.json`: anything that joins after the first sweep is marked new until you mark it known, and devices that stop answering stay on the map as offline.
+On Windows use `.venv\Scripts\python`. Every program's ports are visible without admin rights; run as administrator to also see the user and command line of system processes.
 
-On Windows every program's ports are visible without admin rights. Run as Administrator to also see the user and command line of system processes. When Windows Defender Firewall asks whether to allow Python, allow it on private networks: mDNS and UPnP replies are dropped otherwise, so devices appear without names.
+Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it off).
 
-## Desktop app
+### Build the app
 
 ```bash
 .venv/bin/pip install pyinstaller pillow
 .venv/bin/python build.py
 ```
 
-This builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip` on macOS (`dist/VisualNetwork/VisualNetwork.exe` and a zip on Windows). Drag the app to Applications. It keeps its settings, device list and vendor database in `~/Library/Application Support/VisualNetwork` (`%APPDATA%\VisualNetwork` on Windows).
-
-### First launch of a downloaded copy
-
-The app is signed ad hoc, not notarized, so the first time you open a copy downloaded from the internet (for example from the GitHub release) macOS says *"VisualNetwork" Not Opened: Apple could not verify "VisualNetwork" is free of malware*. Right-click > Open no longer gets past this (Apple removed it in macOS 15). Either:
-
-- Click **Done**, open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** next to the VisualNetwork message, enter your password and confirm. It opens normally after that.
-- Or remove the download flag from this one app in Terminal:
-
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/VisualNetwork.app
-  ```
-
-An app you build yourself with `build.py` is not flagged and opens directly.
-
-On Windows, unzip `VisualNetwork-<version>-windows-x64.zip` anywhere and run `VisualNetwork.exe` from the `VisualNetwork` folder. The exe is not code-signed, so SmartScreen says *Windows protected your PC*: click **More info**, then **Run anyway**. Allow the firewall prompt on private networks. The window uses the Microsoft Edge WebView2 Runtime, which ships with Windows 11 (install it from Microsoft on Windows 10 if the window stays blank).
-
-### Local Network access
-
-On first launch macOS asks for **Local Network** access. Allow it: without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app, and only ping gets through. To change it later: System Settings > Privacy & Security > Local Network. Rebuilding changes the signature, and macOS may ask again.
-
-## AI assistant (local model)
-
-Every detail panel has an **Ask AI** button, and the Field Guide has **Ask AI about my network**. The question goes to a model running on this computer through any OpenAI-compatible server: LM Studio, Ollama and llama.cpp are found automatically, and the model already loaded in LM Studio is used unless you pick another in **AI settings**. Nothing about your network leaves the machine.
-
-- The model gets a compact set of facts for the thing you asked about (field guide entry, verdict reasons, signature, parent process, connections grouped by organisation, open ports), about 200 to 1,500 tokens.
-- It is advisory only: it cannot scan, block or change anything, and the app's own verdicts stay the source of truth. Names, banners, DNS names and other text reported by devices are passed as untrusted data, since a hostile device can put instructions in its name.
-- Reasoning models (Gemma 4, Qwen 3.5) are asked not to think first (`reasoning_effort: "none"`): with Gemma 4 E4B that turns a cut-off answer into a complete one that starts in under a second. "Let the model think" in AI settings turns it back on.
-- In LM Studio, start the server from the Developer tab (or `lms server start`) and load a model. Small models (4B to 9B) work for explanations; they can still get details wrong.
+On macOS this builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip`; on Windows, `dist/VisualNetwork/VisualNetwork.exe` and `dist/VisualNetwork-<version>-windows-x64.zip`. A copy you build yourself is not quarantined and opens directly.
 
 ## What it collects
 
-- **This computer**: interfaces, listening TCP/UDP sockets and whether they are bound to all interfaces (reachable from the LAN), established connections with the owning process, firewall state. Uses `psutil`; on macOS without sudo, processes owned by other users are hidden and the UI says how many.
-- **LAN devices**: ping sweep of the local /24, the OS ARP table, mDNS/Bonjour service browsing, SSDP/UPnP (with the device description XML), reverse DNS. MAC vendors come from the IEEE OUI registry, downloaded once to `data/oui.csv`. Randomized ("private Wi-Fi") MACs are detected. Device type is guessed from services, vendor and open ports.
-- **Remote hosts**: reverse DNS, grouped into organisations by name and well-known IP ranges.
-- **Pi-hole**: v6 REST API (password or app password) or v5 `api.php` (API token). Per-device query counts and the domains each device looked up, blocked ones marked. Settings live in `config.json` (mode 600, gitignored).
-- **Vulnerability checks**: TCP connect scan of 45 common ports on private addresses only, banner grabbing, HTTP `HEAD` for server headers and Basic auth over plain HTTP, rules for Telnet, exposed databases, RDP, ADB, RTSP cameras, UPnP on the router, old OpenSSH, embedded web servers. If `nmap` is installed, a per-device deep scan runs `nmap -sV --script vulners` for CVE lookups.
-- **Identification**: each program is matched against the field guide by name and executable path, its code signature is read on demand (`codesign` on macOS, `Get-AuthenticodeSignature` on Windows), and its parent processes are shown. Servers are named from reverse DNS and known address ranges; **Look up the owner** asks the regional internet registry over RDAP (rdap.org) and sends only that IP address, as does **Identify unknown servers** for all unidentified ones. Results are cached in `data/rdap.json`. Links to ipinfo, bgp.he.net, AbuseIPDB, VirusTotal and Shodan open those sites with the IP only when clicked.
-- **History**: a background sampler records connections and listening ports opening and closing, devices joining, leaving and changing IP, scans, and throughput every 3 seconds for the last hour (`/api/history?since=`).
+- **This computer:** interfaces, listening TCP and UDP sockets and whether they are bound to all interfaces, live connections with the owning process, firewall state. On macOS without sudo, processes owned by other users are hidden and the app says how many.
+- **Devices:** ping sweep of the local /24, the ARP table, Bonjour service browsing, UPnP (with each device's description), reverse DNS. MAC vendors come from the IEEE registry, downloaded once. Randomized ("private Wi-Fi") MAC addresses are detected.
+- **Servers:** reverse DNS and known address ranges name the organisation. RDAP lookups happen only when you click **Look up the owner** or **Identify unknown servers**, and send only the IP address. Links to ipinfo, bgp.he.net, AbuseIPDB, VirusTotal and Shodan open only when clicked.
+- **Pi-hole:** v6 REST API (password or app password) or v5 `api.php` (API token). The password is stored in `config.json`, readable only by your user.
+- **Port scans:** TCP connect scans of private addresses only; public addresses are refused.
 
 ## Security of the app itself
 
-- Binds to `127.0.0.1` only.
-- Rejects requests whose `Host` header is not localhost (blocks DNS rebinding).
-- POST endpoints require an `X-VisualNetwork: 1` header, which other websites cannot send without a CORS preflight the server never approves.
-- Port scans refuse public IP addresses.
+- The server listens on `127.0.0.1` only.
+- Requests whose `Host` header is not localhost are rejected, which blocks DNS rebinding.
+- Requests that change anything need an `X-VisualNetwork: 1` header, which other websites cannot send without a CORS preflight the server never approves.
 
-## Layout
+## Project layout
 
 ```
-run.py                     entry point (browser)
-app.py                     entry point (native window via pywebview)
-build.py, VisualNetwork.spec  PyInstaller packaging for .app / .exe
-assets/                    app icon (SVG source and 1024 px PNG)
-visualnetwork/server.py    HTTP server, job runner, snapshot assembly
-visualnetwork/paths.py     where files live (project folder, or the user data folder when packaged)
-visualnetwork/local.py     interfaces, sockets, processes, gateway, firewall
-visualnetwork/discover.py  ping sweep, ARP, mDNS, SSDP, OUI, device classification
-visualnetwork/scan.py      port scan, banners, findings, nmap
-visualnetwork/pihole.py    Pi-hole v5/v6 client
-visualnetwork/knowledge.py port reference and glossary used by the UI
-visualnetwork/catalog.py   field guide engine: program and organisation matching, verdicts
-visualnetwork/catalog_data.py  field guide text: programs and organisations
-visualnetwork/lookups.py   code signatures, parent processes, RDAP owner lookups
-visualnetwork/ai.py        local model assistant: server detection, facts for each question, streaming
-scripts/gen_field_guide.py writes docs/FIELD-GUIDE.md
-visualnetwork/history.py   background sampler, event log, throughput series
-visualnetwork/demo.py      sample network for --demo
-static/common.js|css       shared data layer, detail panels, icons
-static/*.html              launcher (index.html), the five views and the Field Guide
+run.py                        browser version
+app.py                        native window (pywebview)
+build.py, VisualNetwork.spec  PyInstaller packaging for .app and .exe
+visualnetwork/server.py       HTTP server, jobs, device memory, snapshot
+visualnetwork/local.py        interfaces, sockets, processes, gateway, firewall
+visualnetwork/discover.py     ping sweep, ARP, mDNS, SSDP, vendor lookup, device types
+visualnetwork/scan.py         port scan, banners, findings, nmap
+visualnetwork/catalog.py      program and organisation matching, verdicts
+visualnetwork/catalog_data.py Field Guide text for programs and organisations
+visualnetwork/knowledge.py    port reference and glossary
+visualnetwork/lookups.py      code signatures, parent processes, RDAP
+visualnetwork/ai.py           local model assistant
+visualnetwork/history.py      event log and bandwidth sampler
+visualnetwork/pihole.py       Pi-hole v5 and v6 client
+visualnetwork/paths.py        file locations from source and when packaged
+visualnetwork/demo.py         sample network for --demo
+static/                       the views, shared panels and styles
+scripts/gen_field_guide.py    writes docs/FIELD-GUIDE.md
 ```
 
-## Open
+## Limits
 
-- The macOS app is not notarized (needs an Apple Developer Program membership and a Developer ID certificate), so every downloaded copy needs the Open Anyway step above. The Windows exe is not code-signed either, so SmartScreen warns on first launch, and some antivirus tools flag PyInstaller builds.
-- Sweeps are limited to a /24; larger subnets sweep only the /24 around this computer.
-- Windows is tested on Windows 11 with English system language. Other languages should work (tool output is decoded with the OEM code page and the firewall state comes from PowerShell) but have not been tried.
+- The macOS app is not notarized and the Windows exe is not code-signed, so both need the first-launch steps above. Some antivirus tools flag PyInstaller builds.
+- No Intel Mac build; run from source on an Intel Mac.
+- Discovery sweeps one /24. On a larger subnet it sweeps the /24 around this computer.
+- Only local AI model servers are supported.
+- Windows is tested on Windows 11 in English.
+
+Screenshots use the built-in demo network (`run.py --demo`).

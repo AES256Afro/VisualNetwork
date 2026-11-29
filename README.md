@@ -2,7 +2,7 @@
 
 See every device on your network, every port open on your computer and the program behind it, and every server your apps talk to. Each one comes with a plain-language explanation and a verdict on whether it looks normal. Runs on macOS and Windows; everything stays on your computer.
 
-![Constellation view: devices on the network on the left, this computer and its apps in the middle, internet organisations on the right](docs/screenshots/constellation.webp)
+![Animated tour: Constellation with live traffic flying to a camera and opening its panel, Orbit's guided tour, and Flow switching modes](docs/screenshots/animations.gif)
 
 **[Download the latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest)**: `VisualNetwork-<version>-macos-arm64.zip` (Apple Silicon) or `VisualNetwork-<version>-windows-x64.zip` (Windows 10 and 11). Install steps are [below](#install).
 
@@ -19,11 +19,17 @@ See every device on your network, every port open on your computer and the progr
 
 ## Views
 
-Five views of the same live data, plus the Field Guide. Each one links to the others.
+Five views of the same live data, plus the Field Guide. Each one links to the others. Console, Orbit, Flow, the Field Guide and the launcher have a light and a dark theme that follow your system setting (Console and Orbit also have a switch); Constellation and Pulse are dark only.
+
+| Light | Dark |
+|---|---|
+| ![The launcher with a card for each view, light theme](docs/screenshots/index-light.webp) | ![The launcher with a card for each view, dark theme](docs/screenshots/index-dark.webp) |
 
 ### Constellation
 
 A live graph: your network on the left, this computer and its apps in the middle, the internet on the right. Dots move along active connections. Drawers list devices, ports, findings, activity, DNS and reference text; click an item and the graph flies to it.
+
+![Constellation: devices on the network on the left, this computer and its apps in the middle, internet organisations on the right](docs/screenshots/constellation.webp)
 
 ![A camera selected in Constellation: its open ports explained, with Telnet flagged as dangerous](docs/screenshots/constellation-device.webp)
 
@@ -31,13 +37,17 @@ A live graph: your network on the left, this computer and its apps in the middle
 
 A dashboard with bandwidth, sortable tables for devices, ports, connections and DNS, an activity log, findings with export, and multi-select port scans.
 
-![Console overview: device, port, connection and finding counts, a bandwidth chart and a topology strip](docs/screenshots/console.webp)
+| Light | Dark |
+|---|---|
+| ![Console overview: device, port, connection and finding counts, a bandwidth chart and a topology strip, light theme](docs/screenshots/console-light.webp) | ![Console overview: device, port, connection and finding counts, a bandwidth chart and a topology strip, dark theme](docs/screenshots/console-dark.webp) |
 
 ### Orbit
 
 Rings from the centre out: this computer, its apps, your devices, the internet. The side column describes what is happening in plain sentences. A guided tour walks through your own network, and a lesson library and quiz explain ports and concepts.
 
-![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them](docs/screenshots/orbit.webp)
+| Light | Dark |
+|---|---|
+| ![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them, light theme](docs/screenshots/orbit-light.webp) | ![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them, dark theme](docs/screenshots/orbit-dark.webp) |
 
 ### Pulse
 
@@ -49,13 +59,17 @@ A timeline of the last hour: bandwidth, each connection as a bar from open to cl
 
 Sankey diagrams in three modes: apps to services to organisations, devices to the domains they look up, and devices to the services they expose by risk level.
 
-![Flow: apps on the left, services in the middle, organisations on the right](docs/screenshots/flow.webp)
+| Light | Dark |
+|---|---|
+| ![Flow: apps on the left, services in the middle, organisations on the right, light theme](docs/screenshots/flow-light.webp) | ![Flow: apps on the left, services in the middle, organisations on the right, dark theme](docs/screenshots/flow-dark.webp) |
 
 ### Field Guide
 
 Everything using the network right now, with anything flagged at the top. A searchable reference of programs, organisations and ports, and a page on the warning signs the verdicts are based on.
 
-![Field Guide: counts by verdict, flagged apps first, then every app with what it is and who it talks to](docs/screenshots/guide.webp)
+| Light | Dark |
+|---|---|
+| ![Field Guide: counts by verdict, flagged apps first, then every app with what it is and who it talks to, light theme](docs/screenshots/guide-light.webp) | ![Field Guide: counts by verdict, flagged apps first, then every app with what it is and who it talks to, dark theme](docs/screenshots/guide-dark.webp) |
 
 The same reference is in [docs/FIELD-GUIDE.md](docs/FIELD-GUIDE.md).
 
@@ -78,7 +92,9 @@ Program signatures are read live (`codesign` on macOS, Authenticode on Windows),
 
 **Ask AI** in any detail panel, or **Ask AI about my network** in the Field Guide, sends the question to a model on your computer. LM Studio, Ollama and llama.cpp are found automatically, and the model already loaded in LM Studio is used.
 
-![The AI drawer explaining what to fix on a camera with Telnet, an embedded web server and an open video stream](docs/screenshots/ask-ai.webp)
+| Light | Dark |
+|---|---|
+| ![The AI drawer explaining what to fix on a camera with Telnet, an embedded web server and an open video stream, light theme](docs/screenshots/ask-ai-light.webp) | ![The AI drawer explaining what to fix on a camera with Telnet, an embedded web server and an open video stream, dark theme](docs/screenshots/ask-ai-dark.webp) |
 
 - Nothing about your network leaves the machine.
 - The model gets a compact set of facts for the item you asked about (200 to 1,500 tokens) and answers from those.
@@ -186,4 +202,4 @@ scripts/gen_field_guide.py    writes docs/FIELD-GUIDE.md
 - Only local AI model servers are supported.
 - Windows is tested on Windows 11 in English.
 
-Screenshots use the built-in demo network (`run.py --demo`).
+Screenshots and the animation use the built-in demo network (`run.py --demo`).

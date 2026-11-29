@@ -8,7 +8,7 @@ Read `README.md` first, then this file, then the code it points to.
 
 A local network visualizer, learning tool and basic vulnerability scanner. A Python stdlib HTTP server (bound to 127.0.0.1) collects data and serves five HTML views from `static/`. `app.py` shows the same server in a native window through pywebview; `build.py` packages it with PyInstaller.
 
-- Repo: https://github.com/AES256Afro/VisualNetwork (public). Current release: v0.3.0 (adds the Field Guide), macOS Apple Silicon only. This branch has `main` merged in up to v0.3.0.
+- Repo: https://github.com/AES256Afro/VisualNetwork (public). Current release: v0.4.0 (adds the local AI assistant; v0.3.0 added the Field Guide), macOS Apple Silicon only. This branch has `main` merged in up to v0.4.0.
 - Version string: `visualnetwork/__init__.py`.
 - No test suite. Verification is by running the app (see the checklist at the end).
 
@@ -26,16 +26,17 @@ A local network visualizer, learning tool and basic vulnerability scanner. A Pyt
 | `visualnetwork/catalog.py` | Field Guide engine: matches programs by name and executable path, names servers, gives every socket a verdict | `SYSTEM_PATHS["win"]` (system-name impostor check), `SHELL_NAMES`, `TEMP_PATHS` Windows patterns |
 | `visualnetwork/catalog_data.py` | Field Guide text: 257 programs (including Windows system processes and apps) and 86 organisations | Windows entries were written from documentation, never matched against a real Windows process list |
 | `visualnetwork/lookups.py` | code signature, parent processes, command line; RDAP owner lookups | `signature()` Windows branch runs `Get-AuthenticodeSignature` through PowerShell; RDAP falls back to `curl` |
+| `visualnetwork/ai.py` | AI assistant: finds LM Studio (:1234), Ollama (:11434) or llama.cpp (:8080), packs facts per question, streams answers | none expected; the streaming response path (`_ai_chat` in server.py) has only run on macOS |
 | `app.py` | pywebview window; redirects output to a log file when packaged | pywebview uses Edge WebView2 + pythonnet on Windows |
 | `build.py`, `VisualNetwork.spec` | PyInstaller build and zip | Windows branch of `build.py` |
 
 ### API (used by all views)
 
-`GET /api/snapshot` (everything; every connection and listening socket carries `cat`, `org`, `org_via`, `story` and `assess`), `GET /api/history?since=<unix time>` (events + throughput), `GET /api/learn`, `GET /api/config`, `GET /api/catalog`, `GET /api/procinfo?pid=<pid>` (signature, parents, command line). POSTs need header `X-VisualNetwork: 1`: `/api/discover`, `/api/scan` (`{"targets": [ip, ...]}`), `/api/nmap` (`{"ip": ...}`), `/api/ack` (`{"ips": [...]}` or `{}`), `/api/config`, `/api/whois` (`{"ip": ...}`, RDAP), `/api/whois_unknown` (job). Requests must use a localhost `Host` header (DNS-rebinding guard), so test with `curl -H "Host: 127.0.0.1:8765" http://127.0.0.1:8765/api/snapshot`.
+`GET /api/snapshot` (everything; every connection and listening socket carries `cat`, `org`, `org_via`, `story` and `assess`), `GET /api/history?since=<unix time>` (events + throughput), `GET /api/learn`, `GET /api/config`, `GET /api/catalog`, `GET /api/procinfo?pid=<pid>` (signature, parents, command line). POSTs need header `X-VisualNetwork: 1`: `/api/discover`, `/api/scan` (`{"targets": [ip, ...]}`), `/api/nmap` (`{"ip": ...}`), `/api/ack` (`{"ips": [...]}` or `{}`), `/api/config`, `/api/whois` (`{"ip": ...}`, RDAP), `/api/whois_unknown` (job), `/api/ai/chat` (`{"context": {"type": "process|remote|device|port|network", "id": ...}, "messages": [...]}`, answers as server-sent events). Also `GET /api/ai/status` (detected model servers and the active model). Requests must use a localhost `Host` header (DNS-rebinding guard), so test with `curl -H "Host: 127.0.0.1:8765" http://127.0.0.1:8765/api/snapshot`.
 
 ### Views
 
-`static/index.html` (launcher), `constellation.html`, `console.html`, `orbit.html` + `orbit.js`, `pulse.html` + `pulse.js`, `flow.html`, and `guide.html` (Field Guide: Right now / Field guide / Warning signs, Markdown export). Shared code and the detail panels (process, server, port, device) are in `static/common.js` / `common.css`. They should need no Windows changes; check them anyway. `controlBlock()` in common.js already shows a `New-NetFirewallRule` command on Windows; check it fills in the real program path.
+`static/index.html` (launcher), `constellation.html`, `console.html`, `orbit.html` + `orbit.js`, `pulse.html` + `pulse.js`, `flow.html`, and `guide.html` (Field Guide: Right now / Field guide / Warning signs, Markdown export). Shared code, the detail panels (process, server, port, device) and the AI drawer and settings dialog are in `static/common.js` / `common.css`. They should need no Windows changes; check them anyway. `controlBlock()` in common.js already shows a `New-NetFirewallRule` command on Windows; check it fills in the real program path.
 
 ## Setup on Windows
 
@@ -76,6 +77,11 @@ Windows Defender Firewall will ask whether to allow Python to communicate. Allow
 11. **No false impostor flags.** System entries (`"system": True, "platforms": ["win"]`) are flagged as dangerous when the program runs outside `C:\Windows\`. Open the Field Guide's "Right now" tab and confirm that `svchost.exe`, `lsass.exe`, `services.exe`, `System` (PID 4, no path) and Defender are not flagged. Programs that legitimately live elsewhere (WindowsApps packages, `C:\Program Files\Windows Defender\`, `C:\ProgramData\Microsoft\Windows Defender\Platform\`) must either have `system` set to False or get their folder added to `SYSTEM_PATHS["win"]` in `catalog.py`.
 12. **Signatures.** Click a few programs and check "Who made it": Microsoft binaries should read "Signed by Microsoft Windows" or "Microsoft Corporation", Chrome "Google LLC", unsigned tools "Not signed". `Get-AuthenticodeSignature` is slow on first call; if the panel takes more than a few seconds, cache harder or run it in the background. Also check `process_info()` gives parents and command line without admin, and degrades cleanly for protected processes.
 13. **RDAP.** "Look up the owner" in a server panel should return an organisation (it uses Python's TLS first, then `curl.exe`, which ships with Windows 10 and 11). Results are cached in `%APPDATA%\VisualNetwork\rdap.json` when packaged.
+14. **AI assistant.** Install LM Studio for Windows (or Ollama), load a small model (Gemma 4 E4B or a Qwen 3.5 4B is enough) and start its server. Then:
+    - `GET /api/ai/status` lists the server and marks the loaded model.
+    - **Ask AI** in a process panel streams an answer into the drawer word by word, in the browser version and in the packaged exe's WebView2 window. If the answer arrives all at once at the end, something is buffering the server-sent events (Windows Defender network inspection, a proxy, or the socket); `_ai_chat` flushes after every event.
+    - Closing the drawer mid-answer stops the request without errors in the log (`BrokenPipeError` / `ConnectionResetError` are caught; Windows can also raise `ConnectionAbortedError`; add it if it shows up).
+    - The request sends `reasoning_effort: "none"` so reasoning models answer directly; if a server rejects it with HTTP 400, `stream_chat` retries without it. Check this with whichever server you use.
 
 ## Packaging
 
@@ -108,11 +114,12 @@ Check each item yourself on Windows and list the results in the PR.
 6. `build.py` produces `dist\VisualNetwork\VisualNetwork.exe` and `dist\VisualNetwork-<version>-windows-x64.zip`. Double-clicking the exe from a fresh unzip opens the window with no console window and no flashing consoles during a discovery; data lands in `%APPDATA%\VisualNetwork`; the log has no tracebacks.
 7. Repeat 2 and 6 as Administrator and note any differences.
 8. Field Guide: the "Right now" tab names every program using the network (the UNMATCHED check above prints nothing common), shows correct signatures, flags nothing as dangerous on a clean PC, and "Export report" downloads a Markdown file.
+9. AI assistant: with a local model server running, Ask AI streams an answer in the browser and in the packaged exe, AI settings lists the models, and with no server running the drawer shows the "start your model server" message instead of an error.
 
 ## Releasing
 
 After the PR is merged by the owner:
 
-1. Bump `visualnetwork/__init__.py` to `0.3.1` (or `0.4.0` if behaviour changed noticeably), commit on `main`, rebuild with `build.py`.
-2. `gh release create v0.3.1 dist\VisualNetwork-0.3.1-windows-x64.zip --target main --title "VisualNetwork 0.3.1" --notes-file <notes>`. Notes: what changed for Windows, install steps (unzip anywhere, run `VisualNetwork.exe`, SmartScreen "More info" then "Run anyway", allow the firewall prompt on private networks), and known limits.
+1. Bump `visualnetwork/__init__.py` to `0.4.1` (or `0.5.0` if behaviour changed noticeably), commit on `main`, rebuild with `build.py`.
+2. `gh release create v0.4.1 dist\VisualNetwork-0.4.1-windows-x64.zip --target main --title "VisualNetwork 0.4.1" --notes-file <notes>`. Notes: what changed for Windows, install steps (unzip anywhere, run `VisualNetwork.exe`, SmartScreen "More info" then "Run anyway", allow the firewall prompt on private networks), and known limits.
 3. Tell the owner the release is up, so the macOS build can be rebuilt at the same version and attached to the same release from the Mac.

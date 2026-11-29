@@ -532,8 +532,8 @@ def make_handler(state, port):
                 for typ, val in ai.stream_chat(target, facts, history, think=bool(state.config.get("ai_think"))):
                     emit({"type": typ, "text": val} if typ in ("text", "thinking") else
                          {"type": typ, "message": val} if typ == "error" else {"type": typ, **val})
-            except (BrokenPipeError, ConnectionResetError):
-                pass  # the page closed the panel; stop reading from the model
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass  # the page closed the panel (Windows reports this as an aborted connection); stop reading from the model
 
         def _static(self, path):
             if path == "/":

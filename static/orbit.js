@@ -251,7 +251,7 @@ function tourSteps(s) {
     { title: "Its apps", rings: ["app"], hl: m => ({ ids: ids(m, n => n.ring === "app"), rings: ["app"], edges: true }),
       text: apps.length ? `<p>${plural(apps.length, "app")} on this computer ${apps.length === 1 ? "is" : "are"} using the network right now. The busiest is <b>${E(busiest.name)}</b> with ${plural(busiest.connections.length, "connection")} to ${plural(busiest.remotes.length, "host")}.</p>
         <p>Each purple dot is a program. The lines leaving it show who it talks to: teal lines go to devices in your home, orange lines go out to the internet.</p>`
-        : `<p>No apps with network activity are visible.${s.visibility.complete ? "" : " System processes are hidden; run the app with sudo to include them."}</p>` },
+        : `<p>No apps with network activity are visible.${s.visibility.complete ? "" : " System processes are hidden; to include them, ${VN.elevate(s)}."}</p>` },
     { title: "Listening ports", rings: ["app"], hl: m => ({ ids: ids(m, n => n.ring === "app" && n.exposed), rings: ["app"] }),
       text: `<p>${plural(listenPorts.size, "port")} on this computer ${listenPorts.size === 1 ? "is" : "are"} open for incoming connections.
         ${exposed.length ? `${plural(exposedProcs.length, "program")} accept${exposedProcs.length === 1 ? "s" : ""} connections from other devices, for example <b>${E(ex.process)}</b> on port ${ex.port} (${E(ex.info.name)}). Dashed amber rings mark these apps.` : "All of them only accept connections from this computer itself, which is the safe default."}</p>${gloss("LISTEN")}` },
@@ -373,7 +373,7 @@ function home(s) {
     <h2>Health</h2><div class="sevrow"><span class="h"><b>${st.high}</b>high</span><span class="m"><b>${st.medium}</b>medium</span><span><b>${st.low}</b>low</span><span><b>${st.exposed}</b>exposed ports</span></div>
     ${VN.findingList(s.findings.filter(f => f.severity === "high" || f.severity === "medium").slice(0, 5))}
     <h2>DNS, live</h2>${q.length ? `<div class="ticker">${q.map(x => `<div><span class="who">${E(s.byIp[x.client]?.display_name || x.client)}</span><span class="${x.blocked ? "blk" : ""}">${E(x.domain)}</span></div>`).join("")}</div>` : `<p class="vn-muted">No Pi-hole connected. <a href="#" id="piLink">Connect one</a> to watch every device's DNS lookups.</p>`}
-    ${!s.visibility.complete ? `<p class="vn-muted" style="margin-top:16px">${s.visibility.hidden_processes} system processes are hidden from this view. Run with sudo to include them.</p>` : ""}`;
+    ${!s.visibility.complete ? `<p class="vn-muted" style="margin-top:16px">${s.visibility.hidden_processes} system processes are hidden from this view. To include them, ${VN.elevate(s)}.</p>` : ""}`;
 }
 
 // ---------- lesson library ----------

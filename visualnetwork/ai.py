@@ -6,8 +6,10 @@ read-only facts, never triggers scans or changes, and the deterministic verdicts
 """
 import json
 import re
+import socket
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import catalog, lookups
@@ -61,10 +63,23 @@ def list_models(base_url, key=""):
     return sorted(ids, key=lambda i: i not in loaded), loaded
 
 
+def _listening(base_url, timeout=0.3):
+    # Windows retries a refused connection to a closed local port for about 2 s; a loopback server that is up
+    # accepts in well under a millisecond, so a short connect check keeps "no server running" quick.
+    u = urllib.parse.urlsplit(base_url)
+    try:
+        socket.create_connection((u.hostname, u.port or 80), timeout=timeout).close()
+        return True
+    except OSError:
+        return False
+
+
 def detect_local():
     out = []
     for name, base in LOCAL_SERVERS:
         try:
+            if not _listening(base):
+                raise ConnectionRefusedError(base)
             models, loaded = list_models(base)
             out.append({"name": name, "base_url": base, "up": True, "models": models, "loaded": sorted(loaded)})
         except Exception:

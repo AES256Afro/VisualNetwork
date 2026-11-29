@@ -200,6 +200,8 @@ const VN = (() => {
     return { level, reasons: level === "ok" ? rs.slice(0, 1) : rs.filter(r => r.level !== "ok") };
   }
   const platform = s => /windows/i.test(s.host.os) ? "win" : /darwin/i.test(s.host.os) ? "mac" : "linux";
+  // How to give the app full visibility: macOS and Linux need root, Windows needs an elevated process.
+  const elevate = s => platform(s) === "win" ? "run it as administrator" : "run it with sudo";
 
   function whatIsBlock(e, rawName) {
     if (!e) return `<section><h3>What is this?</h3><p>${esc(rawName)} is not in the field guide yet. Check who signed it and where it runs from (below); a well-known vendor signature and a normal install folder usually settle it. Searching the exact program path also helps.</p></section>`;
@@ -597,7 +599,7 @@ const VN = (() => {
   const VIEWS = [["constellation.html", "Constellation"], ["console.html", "Console"], ["orbit.html", "Orbit"], ["pulse.html", "Pulse"], ["flow.html", "Flow"], ["guide.html", "Field Guide"]];
   const viewLinks = cur => VIEWS.map(([f, n]) => `<a href="${f}"${f === cur ? ' aria-current="page"' : ""}>${n}</a>`).join("");
 
-  return { askAI, aiSettings, verdictBadge, verdictBlock, mergeAssess, whatIsBlock, controlBlock, LEVEL_LABEL, LEVELS, get catalog() { return catalog; },
+  return { elevate, askAI, aiSettings, verdictBadge, verdictBlock, mergeAssess, whatIsBlock, controlBlock, LEVEL_LABEL, LEVELS, get catalog() { return catalog; },
     start, refresh, discover, scan, nmap, api, ack, history, fmtRate, VIEWS, viewLinks, orgOf, remoteLabel, esc, bytes, ago, icon, processes, stats, narrate,
     deviceDetail, processDetail, remoteDetail, portDetail, piholeDetail, ICON_PATHS, portChip, findingList, learnBlock, bindActions, piholeDialog, jobText,
     get snap() { return snap; }, get learn() { return learn; }, SEV };

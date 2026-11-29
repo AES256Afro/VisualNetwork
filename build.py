@@ -5,7 +5,7 @@
   .venv/bin/python build.py
 
 macOS: dist/VisualNetwork.app and dist/VisualNetwork-<version>-macos-<arch>.zip
-Windows: dist/VisualNetwork/VisualNetwork.exe and dist/VisualNetwork-<version>-windows.zip
+Windows: dist/VisualNetwork/VisualNetwork.exe and dist/VisualNetwork-<version>-windows-x64.zip
 """
 import os
 import platform
@@ -28,7 +28,8 @@ def main():
         subprocess.run(["ditto", "-c", "-k", "--keepParent", "dist/VisualNetwork.app", zip_path], check=True)
         print(f"\nBuilt dist/VisualNetwork.app and {zip_path}")
     else:
-        base = f"dist/VisualNetwork-{__version__}-{'windows' if os.name == 'nt' else 'linux'}"
+        arch = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine().lower())
+        base = f"dist/VisualNetwork-{__version__}-{'windows' if os.name == 'nt' else 'linux'}-{arch}"
         shutil.make_archive(base, "zip", "dist", "VisualNetwork")
         print(f"\nBuilt dist/VisualNetwork/ and {base}.zip")
 

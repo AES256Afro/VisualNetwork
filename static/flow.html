@@ -200,13 +200,13 @@ function trafficModel(s) {
     agg.set(k, (agg.get(k) || 0) + 1);
   }
   const apps = new Set(conns.map(c => c.process)), orgs = new Set([...info.keys()].filter(k => k.startsWith("o:")));
-  const hidden = s.visibility.complete ? "" : ` ${s.visibility.hidden_processes} system processes are hidden from this computer's view; start the app with sudo to include them.`;
+  const hidden = s.visibility.complete ? "" : ` ${s.visibility.hidden_processes} system processes are hidden from this computer's view; to include them, ${VN.elevate(s)}.`;
   return {
     cols: ["App on this computer", "Service", "Other end"], units: ["connection", "connections"],
     info, agg, fixed: {},
     caption: `Each band is one or more <b>live connections</b> from this computer. Left: the app that opened it. Middle: the service, named by its port (<b>in</b> means another machine connected to this one). Right: who runs the other end, guessed from its hostname or IP range. Wider bands carry more connections.${hidden}`,
     summary: [[conns.length, "connections"], [apps.size, "apps"], [orgs.size, "organisations"], [s.remotes.filter(r => r.scope === "public").length, "internet hosts"]],
-    empty: conns.length ? null : { title: "No live connections", text: "Nothing on this computer has an established connection to another machine right now (or the apps that do are hidden; try running with sudo)." },
+    empty: conns.length ? null : { title: "No live connections", text: `Nothing on this computer has an established connection to another machine right now (or the apps that do are hidden; ${VN.elevate(s)}).` },
     segColor: f => originColor(f.keys[0]), nodeColor: n => n.col === 0 ? (n.kind === "other" ? "var(--other)" : originColor(n.id)) : (n.kind === "other" ? "var(--other)" : "var(--node)"),
   };
 }

@@ -1,5 +1,6 @@
 """What this computer is doing: interfaces, listening ports, live connections, owning processes."""
 import ipaddress
+import json
 import platform
 import re
 import socket
@@ -24,9 +25,11 @@ _rdns_queue = queue.Queue()
 _rdns_workers = []
 
 
-def run(cmd, timeout=5):
+def run(cmd, timeout=5, env=None):
     try:
+        # Windows tools print in the OEM code page, so decode with it and never let one odd byte empty the result.
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                             encoding="oem" if IS_WIN else None, errors="replace", env=env,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return out.stdout
     except Exception:
@@ -91,11 +94,16 @@ def default_gateway():
                 return parts[1]
         return None
     if IS_WIN:
-        for line in run(["route", "print", "-4", "0.0.0.0"]).splitlines():
+        # Active routes only (the persistent section repeats the gateway but may be stale). A VPN can add a default
+        # route whose gateway is "On-link", so keep IPv4 gateways and take the one with the lowest metric.
+        best = None
+        for line in run(["route", "print", "-4", "0.0.0.0"]).split("Persistent")[0].splitlines():
             parts = line.split()
-            if len(parts) >= 3 and parts[0] == "0.0.0.0" and parts[1] == "0.0.0.0":
-                return parts[2]
-        return None
+            if (len(parts) >= 5 and parts[0] == "0.0.0.0" and parts[1] == "0.0.0.0"
+                    and re.fullmatch(r"\d+\.\d+\.\d+\.\d+", parts[2]) and parts[4].isdigit()):
+                if best is None or int(parts[4]) < best[0]:
+                    best = (int(parts[4]), parts[2])
+        return best[1] if best else None
     m = re.search(r"default via (\S+)", run(["ip", "route"]))
     return m.group(1) if m else None
 
@@ -109,6 +117,18 @@ def firewall_state():
         return {"known": True, "enabled": "enabled" in out.lower() and "disabled" not in out.lower(),
                 "stealth": "on" in stealth.lower() or "enabled" in stealth.lower(), "raw": out.strip()}
     if IS_WIN:
+        # PowerShell gives language-independent values; netsh prints localized words on non-English Windows.
+        ps = run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                  "Get-NetFirewallProfile | Select-Object Name,Enabled | ConvertTo-Json -Compress"], timeout=15)
+        try:
+            profiles = json.loads(ps)
+            if isinstance(profiles, dict):
+                profiles = [profiles]
+            if profiles:
+                return {"known": True, "enabled": all(bool(p["Enabled"]) for p in profiles),
+                        "raw": ", ".join(f'{p["Name"]}: {"on" if p["Enabled"] else "off"}' for p in profiles)}
+        except (ValueError, KeyError, TypeError):
+            pass
         out = run(["netsh", "advfirewall", "show", "allprofiles", "state"])
         states = re.findall(r"State\s+(ON|OFF)", out, re.I)
         if not states:

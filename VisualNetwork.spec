@@ -1,5 +1,6 @@
 # PyInstaller spec: `python build.py` (or `pyinstaller VisualNetwork.spec`) builds
 # dist/VisualNetwork.app on macOS and dist/VisualNetwork/VisualNetwork.exe on Windows.
+import os
 import sys
 
 sys.path.insert(0, SPECPATH)
@@ -35,6 +36,8 @@ exe = EXE(
     console=False,
     icon="assets/icon.png",
     version=version_info,
+    # build.py sets universal2 when the Python can build for Apple silicon and Intel.
+    target_arch=os.environ.get("VN_TARGET_ARCH"),
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="VisualNetwork")
 

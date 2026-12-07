@@ -4,7 +4,7 @@ See every device on your network, every port open on your computer and the progr
 
 ![Animated tour: Constellation with live traffic flying to a camera and opening its panel, Orbit's guided tour, and Flow switching modes](docs/screenshots/animations.gif)
 
-**[Download the latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest)**: `VisualNetwork-<version>-macos-arm64.zip` (Apple Silicon) or `VisualNetwork-<version>-windows-x64.zip` (Windows 10 and 11). Install steps are [below](#install).
+**[Download the latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest)**: `VisualNetwork-<version>-macos-universal.zip` (Apple Silicon and Intel Macs) or `VisualNetwork-<version>-windows-x64.zip` (Windows 10 and 11). On a Mac, Homebrew works too. Install steps are [below](#install).
 
 ## Features
 
@@ -108,17 +108,19 @@ To set it up in LM Studio: download a model, load it, and start the server from 
 
 ## Install
 
-### macOS (Apple Silicon)
+### macOS (Apple Silicon and Intel)
 
-1. Download `VisualNetwork-<version>-macos-arm64.zip` from the [latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest), unzip it and drag **VisualNetwork.app** to Applications.
-2. Open it. The app is signed ad hoc, not notarized, so macOS says *"VisualNetwork" Not Opened: Apple could not verify "VisualNetwork" is free of malware*. Click **Done**. Right-click > Open no longer gets past this on macOS 15 and later.
-3. Open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** next to the VisualNetwork message and confirm. Or run:
+1. Install with Homebrew:
 
    ```bash
-   xattr -dr com.apple.quarantine /Applications/VisualNetwork.app
+   brew tap aes256afro/tap
+   brew trust --cask aes256afro/tap/visualnetwork
+   brew install --cask visualnetwork
    ```
 
-4. When macOS asks for **Local Network** access, allow it. Without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app. To change it later: System Settings > Privacy & Security > Local Network. Each new version has a new signature, so macOS may ask again.
+   Or download `VisualNetwork-<version>-macos-universal.zip` from the [latest release](https://github.com/AES256Afro/VisualNetwork/releases/latest), unzip it and drag **VisualNetwork.app** to Applications.
+2. Open it. The app is signed with a Developer ID and notarized by Apple, so it opens like any downloaded app.
+3. When macOS asks for **Local Network** access, allow it. Without it macOS hides hardware addresses, Bonjour names and reverse DNS from the app. To change it later: System Settings > Privacy & Security > Local Network. Each new version has a new signature, so macOS may ask again.
 
 ### Windows 10 and 11
 
@@ -155,7 +157,7 @@ Devices are rediscovered every 15 minutes (`--discover-every MIN`, 0 to turn it 
 .venv/bin/python build.py
 ```
 
-On macOS this builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip`; on Windows, `dist/VisualNetwork/VisualNetwork.exe` and `dist/VisualNetwork-<version>-windows-x64.zip`. A copy you build yourself is not quarantined and opens directly.
+On macOS this builds `dist/VisualNetwork.app` and `dist/VisualNetwork-<version>-macos-<arch>.zip`, universal (Apple Silicon and Intel) when the Python is the universal2 one from python.org. Set `VN_SIGN_IDENTITY` to a Developer ID Application identity and `VN_NOTARY_PROFILE` to a notarytool keychain profile to sign and notarize it; on Windows, `dist/VisualNetwork/VisualNetwork.exe` and `dist/VisualNetwork-<version>-windows-x64.zip`. A copy you build yourself is not quarantined and opens directly.
 
 ### Update the screenshots
 
@@ -211,8 +213,7 @@ scripts/make_gif.py           assembles the animation frames into a GIF
 
 ## Limits
 
-- The macOS app is not notarized and the Windows exe is not code-signed, so both need the first-launch steps above. Some antivirus tools flag PyInstaller builds.
-- No Intel Mac build; run from source on an Intel Mac.
+- The Windows exe is not code-signed, so it needs the first-launch steps above. Some antivirus tools flag PyInstaller builds.
 - Discovery sweeps one /24. On a larger subnet it sweeps the /24 around this computer.
 - Only local AI model servers are supported.
 - Windows is tested on Windows 11 in English.

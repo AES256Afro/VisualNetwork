@@ -219,3 +219,7 @@ scripts/make_gif.py           assembles the animation frames into a GIF
 - Windows is tested on Windows 11 in English.
 
 Screenshots and the animation use the built-in demo network (`run.py --demo`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -9,9 +9,9 @@ See every device on your network, every port open on your computer and the progr
 ## Features
 
 - **Devices on your network.** Ping sweep, ARP table, Bonjour (mDNS) and UPnP discovery, MAC vendor lookup, and a guess at each device's type (router, camera, TV, phone, printer, smart plug, NAS). Devices are remembered between runs: new ones are flagged until you mark them known, and devices that stop answering stay on the map as offline.
-- **Ports and programs on this computer.** Every listening port with the program that owns it, and whether other devices can reach it. Every live connection with the program that opened it and the organisation that runs the other end.
+- **Ports and programs on this computer.** Every listening port with the program that owns it, and whether other devices can reach it. Every live connection with the program that opened it and the organization that runs the other end.
 - **Port scan and findings.** Scans 45 common ports on your own devices and flags Telnet, exposed databases, Remote Desktop, Android debug, open camera streams, logins over plain HTTP, UPnP on the router and old SSH servers. With `nmap` installed, a deep scan adds CVE lookups for the software versions it finds.
-- **Field Guide.** Reference text for 265 programs, 86 organisations and 138 ports. Click anything to see what it is, who signed it, what started it, where it connects, whether that looks normal and why, and how to stop or allow it.
+- **Field Guide.** Reference text for 265 programs, 86 organizations and 138 ports. Click anything to see what it is, who signed it, what started it, where it connects, whether that looks normal and why, and how to stop or allow it.
 - **AI assistant.** Ask a model running on your own computer (LM Studio, Ollama or llama.cpp) about any finding. It answers from the facts the app collected.
 - **Pi-hole.** Connect a Pi-hole (v5 or v6) to see which device looks up which domain, with blocked lookups marked.
 - **History.** Connections and ports opening and closing, devices joining and leaving, scans, and bandwidth, sampled every 3 seconds for the last hour.
@@ -29,7 +29,7 @@ Five views of the same live data, plus the Field Guide. Each one links to the ot
 
 A live graph: your network on the left, this computer and its apps in the middle, the internet on the right. Dots move along active connections. Drawers list devices, ports, findings, activity, DNS and reference text; click an item and the graph flies to it.
 
-![Constellation: devices on the network on the left, this computer and its apps in the middle, internet organisations on the right](docs/screenshots/constellation.webp)
+![Constellation: devices on the network on the left, this computer and its apps in the middle, internet organizations on the right](docs/screenshots/constellation.webp)
 
 ![A camera selected in Constellation: its open ports explained, with Telnet flagged as dangerous](docs/screenshots/constellation-device.webp)
 
@@ -43,11 +43,11 @@ A dashboard with bandwidth, sortable tables for devices, ports, connections and 
 
 ### Orbit
 
-Rings from the centre out: this computer, its apps, your devices, the internet. The side column describes what is happening in plain sentences. A guided tour walks through your own network, and a lesson library and quiz explain ports and concepts.
+Rings from the center out: this computer, its apps, your devices, the internet. The side column describes what is happening in plain sentences. A guided tour walks through your own network, and a lesson library and quiz explain ports and concepts.
 
 | Light | Dark |
 |---|---|
-| ![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them, light theme](docs/screenshots/orbit-light.webp) | ![Orbit: concentric rings for apps, devices and internet organisations, with field notes beside them, dark theme](docs/screenshots/orbit-dark.webp) |
+| ![Orbit: concentric rings for apps, devices and internet organizations, with field notes beside them, light theme](docs/screenshots/orbit-light.webp) | ![Orbit: concentric rings for apps, devices and internet organizations, with field notes beside them, dark theme](docs/screenshots/orbit-dark.webp) |
 
 ### Pulse
 
@@ -57,15 +57,15 @@ A timeline of the last hour: bandwidth, each connection as a bar from open to cl
 
 ### Flow
 
-Sankey diagrams in three modes: apps to services to organisations, devices to the domains they look up, and devices to the services they expose by risk level.
+Sankey diagrams in three modes: apps to services to organizations, devices to the domains they look up, and devices to the services they expose by risk level.
 
 | Light | Dark |
 |---|---|
-| ![Flow: apps on the left, services in the middle, organisations on the right, light theme](docs/screenshots/flow-light.webp) | ![Flow: apps on the left, services in the middle, organisations on the right, dark theme](docs/screenshots/flow-dark.webp) |
+| ![Flow: apps on the left, services in the middle, organizations on the right, light theme](docs/screenshots/flow-light.webp) | ![Flow: apps on the left, services in the middle, organizations on the right, dark theme](docs/screenshots/flow-dark.webp) |
 
 ### Field Guide
 
-Everything using the network right now, with anything flagged at the top. A searchable reference of programs, organisations and ports, and a page on the warning signs the verdicts are based on.
+Everything using the network right now, with anything flagged at the top. A searchable reference of programs, organizations and ports, and a page on the warning signs the verdicts are based on.
 
 | Light | Dark |
 |---|---|
@@ -176,7 +176,7 @@ It refuses to run against a server showing live data. Console and Pulse wait unt
 
 - **This computer:** interfaces, listening TCP and UDP sockets and whether they are bound to all interfaces, live connections with the owning process, firewall state. On macOS without sudo, processes owned by other users are hidden and the app says how many.
 - **Devices:** ping sweep of the local /24, the ARP table, Bonjour service browsing, UPnP (with each device's description), reverse DNS. MAC vendors come from the IEEE registry, downloaded once. Randomized ("private Wi-Fi") MAC addresses are detected.
-- **Servers:** reverse DNS and known address ranges name the organisation. RDAP lookups happen only when you click **Look up the owner** or **Identify unknown servers**, and send only the IP address. Links to ipinfo, bgp.he.net, AbuseIPDB, VirusTotal and Shodan open only when clicked.
+- **Servers:** reverse DNS and known address ranges name the organization. RDAP lookups happen only when you click **Look up the owner** or **Identify unknown servers**, and send only the IP address. Links to ipinfo, bgp.he.net, AbuseIPDB, VirusTotal and Shodan open only when clicked.
 - **Pi-hole:** v6 REST API (password or app password) or v5 `api.php` (API token). The password is stored in `config.json`, readable only by your user.
 - **Port scans:** TCP connect scans of private addresses only; public addresses are refused.
 
@@ -196,8 +196,8 @@ visualnetwork/server.py       HTTP server, jobs, device memory, snapshot
 visualnetwork/local.py        interfaces, sockets, processes, gateway, firewall
 visualnetwork/discover.py     ping sweep, ARP, mDNS, SSDP, vendor lookup, device types
 visualnetwork/scan.py         port scan, banners, findings, nmap
-visualnetwork/catalog.py      program and organisation matching, verdicts
-visualnetwork/catalog_data.py Field Guide text for programs and organisations
+visualnetwork/catalog.py      program and organization matching, verdicts
+visualnetwork/catalog_data.py Field Guide text for programs and organizations
 visualnetwork/knowledge.py    port reference and glossary
 visualnetwork/lookups.py      code signatures, parent processes, RDAP
 visualnetwork/ai.py           local model assistant

@@ -12,7 +12,7 @@ PROCESSES entry fields:
   system        True for operating system components: a copy outside the system folders is flagged
   what          what the program is, one or two sentences
   network       why it uses the network and what its ports mean
-  expect        organisations (catalog ORGS names) it normally talks to
+  expect        organizations (catalog ORGS names) it normally talks to
   risk          0 normal, 1 worth knowing, 2 review if you did not set it up, 3 suspicious by itself
   watch         what would be a red flag
   control       how to stop or allow it (category default when omitted)
@@ -364,9 +364,9 @@ PROCESSES = [
     P("openvpn", "OpenVPN", "OpenVPN", "vpn", "The OpenVPN client.", "UDP or TCP 1194 (or 443) to your VPN server.",
       names=["openvpn", "openvpn.exe", "OpenVPN Connect", "openvpnserv.exe", "ovpnagent"], exe_patterns=[r"/OpenVPN Connect\.app/"]),
     P("cisco-secure-client", "Cisco Secure Client (AnyConnect)", "Cisco", "vpn", "A corporate VPN client.",
-      "TLS and DTLS (UDP 443) to your organisation's VPN gateway.",
+      "TLS and DTLS (UDP 443) to your organization's VPN gateway.",
       names=["vpnagentd", "vpnagent.exe", "Cisco Secure Client", "Cisco AnyConnect Secure Mobility Client", "vpnui.exe", "csc_ui.exe"]),
-    P("globalprotect", "GlobalProtect", "Palo Alto Networks", "vpn", "A corporate VPN client.", "TLS and IPsec to your organisation's gateway.",
+    P("globalprotect", "GlobalProtect", "Palo Alto Networks", "vpn", "A corporate VPN client.", "TLS and IPsec to your organization's gateway.",
       names=["GlobalProtect", "PanGPS", "PanGPA", "PanGPS.exe", "PanGPA.exe"]),
     P("cloudflare-warp", "Cloudflare WARP", "Cloudflare", "vpn", "Cloudflare's VPN and Zero Trust client (1.1.1.1 app).",
       "Encrypted tunnel to Cloudflare (WireGuard or MASQUE).", names=["Cloudflare WARP", "warp-svc", "warp-svc.exe", "Cloudflare WARP.exe"],
@@ -474,7 +474,7 @@ PROCESSES = [
       exe_patterns=[r"/Microsoft Teams[^/]*\.app/", r"MSTeams_"], expect=["Microsoft"]),
     P("whatsapp", "WhatsApp", "Meta", "chat", "WhatsApp desktop.", "Encrypted connection to WhatsApp (Meta) servers; calls over UDP.",
       names=["WhatsApp", "WhatsApp.exe"], exe_patterns=[r"/WhatsApp\.app/", r"WhatsAppDesktop"], expect=["Meta"]),
-    P("telegram", "Telegram", "Telegram", "chat", "Telegram desktop.", "Connects to Telegram's data centres (443 and others).",
+    P("telegram", "Telegram", "Telegram", "chat", "Telegram desktop.", "Connects to Telegram's data centers (443 and others).",
       names=["Telegram", "Telegram.exe", "telegram-desktop"], exe_patterns=[r"/Telegram\.app/", r"\\Telegram Desktop\\"], expect=["Telegram"]),
     P("signal", "Signal", "Signal Foundation", "chat", "Signal desktop.", "HTTPS and WebSocket to Signal's servers; calls via relays.",
       names=["Signal", "Signal.exe", "signal-desktop"], name_patterns=[r"^Signal Helper"], exe_patterns=[r"/Signal\.app/", r"\\signal-desktop\\"],
@@ -778,7 +778,7 @@ PROCESSES = [
     P("sshd", "SSH server (Remote Login)", "OpenSSH", "server",
       "Accepts SSH logins to this computer. On macOS this is Remote Login.", "Listens on TCP 22.",
       names=["sshd", "sshd-session", "sshd.exe"], risk=1,
-      watch="Logins from addresses you do not recognise. Prefer key-based logins and disable passwords.",
+      watch="Logins from addresses you do not recognize. Prefer key-based logins and disable passwords.",
       control="macOS: System Settings > General > Sharing > Remote Login. Windows: Services > OpenSSH SSH Server. Linux: systemctl disable --now ssh."),
     P("remoted", "remoted", "Apple", "system", "Talks to connected iPhones, iPads and Apple Watches (Finder sync, Xcode).",
       "Link-local IPv6 connections to devices over USB or Wi-Fi.", names=["remoted", "remotepairingd", "usbmuxd"], system=True, platforms=MAC),
@@ -1056,7 +1056,7 @@ ORGS = [
      "dns": [r"discord\.(com|gg|media)$", r"discordapp\.(com|net)$"], "nets": []},
     {"name": "Slack", "kind": "social", "about": "Slack team chat (runs on AWS).", "dns": [r"slack(-edge|-msgs|-imgs)?\.com$"], "nets": []},
     {"name": "Zoom", "kind": "social", "about": "Zoom meetings.", "dns": [r"zoom\.(us|com)$"], "nets": ["170.114.0.0/16"]},
-    {"name": "Telegram", "kind": "social", "about": "Telegram's data centres.", "dns": [r"telegram\.org$", r"t\.me$"],
+    {"name": "Telegram", "kind": "social", "about": "Telegram's data centers.", "dns": [r"telegram\.org$", r"t\.me$"],
      "nets": ["91.105.192.0/23", "91.108.4.0/22", "91.108.8.0/22", "91.108.12.0/22", "91.108.16.0/22", "91.108.20.0/22",
               "91.108.56.0/22", "95.161.64.0/20", "149.154.160.0/20", "185.76.151.0/24"]},
     {"name": "Signal", "kind": "social", "about": "Signal's messaging servers.", "dns": [r"signal\.org$", r"whispersystems\.org$"], "nets": []},

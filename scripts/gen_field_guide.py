@@ -25,7 +25,7 @@ def main():
     out = ["# VisualNetwork field guide", "",
            "What the programs, servers and ports that VisualNetwork shows are, why they use the network, and what would be a red flag. "
            "The app shows the same text when you click something; this file is generated from it by `scripts/gen_field_guide.py`.", "",
-           "Contents: [How verdicts work](#how-verdicts-work) · [Programs](#programs) · [Organisations](#organisations) · [Ports](#ports) · [Concepts](#concepts)", "",
+           "Contents: [How verdicts work](#how-verdicts-work) · [Programs](#programs) · [Organizations](#organizations) · [Ports](#ports) · [Concepts](#concepts)", "",
            "## How verdicts work", "",
            "| Verdict | Meaning |", "|---|---|",
            "| Looks normal | A known program talking to the kind of service it normally uses. |",
@@ -34,7 +34,7 @@ def main():
            "| Looks dangerous | Matches a pattern commonly used by malware or attackers. |", "",
            "Signals that raise a verdict: a system process name running from outside the system folders; a program running from Downloads, a temp folder or the Trash; "
            "remote-access, tunnel and peer-to-peer software; command shells holding internet connections; connections to the remote ports below; "
-           "an unidentified server on an uncommon port; a program talking to organisations it does not normally use; risky services reachable from other devices.", "",
+           "an unidentified server on an uncommon port; a program talking to organizations it does not normally use; risky services reachable from other devices.", "",
            "### Remote ports that stand out", "", "| Port | Verdict | Why |", "|---|---|---|"]
     for p, (lvl, text) in sorted(catalog.SUSPICIOUS_REMOTE_PORTS.items()):
         out.append(f"| {p} | {lvl} | {cell(text)} |")
@@ -63,7 +63,7 @@ def main():
             if e.get("control"):
                 out.append(f"Stop or allow: {e['control']}  ")
             out.append("")
-    out += ["## Organisations", "", "| Organisation | Kind | What their servers are | Address ranges |", "|---|---|---|---|"]
+    out += ["## Organizations", "", "| Organization | Kind | What their servers are | Address ranges |", "|---|---|---|---|"]
     for o in sorted(orgs, key=lambda x: x["name"].lower()):
         out.append(f"| {cell(o['name'])} | {cell(o.get('kind'))} | {cell(o.get('about'))} | {cell(', '.join(o.get('nets', [])))} |")
     out += ["", "## Ports", "", "| Port | Service | What it is | Why it matters |", "|---|---|---|---|"]
@@ -76,7 +76,7 @@ def main():
     path = os.path.join(ROOT, "docs", "FIELD-GUIDE.md")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
-    print(f"wrote {path}: {len(procs)} programs, {len(orgs)} organisations, {len(PORTS)} ports")
+    print(f"wrote {path}: {len(procs)} programs, {len(orgs)} organizations, {len(PORTS)} ports")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-// Orbit: radial, learning-first view. Rings from the centre: this computer, its apps, the LAN, the internet.
+// Orbit: radial, learning-first view. Rings from the center: this computer, its apps, the LAN, the internet.
 const $ = id => document.getElementById(id), E = VN.esc;
 const R = { app: 140, lan: 270, net: 400 };
 const NS = "http://www.w3.org/2000/svg";
@@ -81,7 +81,7 @@ function draw(s) {
   });
   const eg = el("g", {}, vp);
   model.edges.forEach(e => {
-    // Curve through a point pulled toward the centre so lines read as passing through this computer.
+    // Curve through a point pulled toward the center so lines read as passing through this computer.
     const mx = (e.a.x + e.b.x) / 2 * .55, my = (e.a.y + e.b.y) / 2 * .55;
     e.el = el("path", { class: "edge", d: `M${e.a.x},${e.a.y} Q${mx},${my} ${e.b.x},${e.b.y}`, stroke: e.kind === "lan" ? "var(--lan)" : "var(--net)" }, eg);
   });
@@ -247,7 +247,7 @@ function tourSteps(s) {
   return [
     { title: "This computer", focus: "self", hl: () => ({ ids: new Set(["self"]) }),
       text: `<p>This is <b>${E(host.hostname)}</b>, running ${E(host.os_pretty || host.os)}, at ${E(prim.ip || "no LAN address")}${prim.cidr ? ` on the network ${E(prim.cidr)}` : ""}.</p>
-        <p>The map is drawn from its point of view. The closer a ring is to the centre, the closer that thing is to this machine.</p>` },
+        <p>The map is drawn from its point of view. The closer a ring is to the center, the closer that thing is to this machine.</p>` },
     { title: "Its apps", rings: ["app"], hl: m => ({ ids: ids(m, n => n.ring === "app"), rings: ["app"], edges: true }),
       text: apps.length ? `<p>${plural(apps.length, "app")} on this computer ${apps.length === 1 ? "is" : "are"} using the network right now. The busiest is <b>${E(busiest.name)}</b> with ${plural(busiest.connections.length, "connection")} to ${plural(busiest.remotes.length, "host")}.</p>
         <p>Each purple dot is a program. The lines leaving it show who it talks to: teal lines go to devices in your home, orange lines go out to the internet.</p>`
@@ -265,7 +265,7 @@ function tourSteps(s) {
         ${gw.findings?.some(f => f.severity !== "info") ? `It has ${plural(gw.findings.filter(f => f.severity !== "info").length, "finding")}; click it to read them.` : gw.scanned ? "Its port scan found nothing alarming." : "Scan its ports to see what it exposes."}</p>${gloss("GATEWAY")}`
         : `<p>No router was found yet. Press Discover to sweep the network.</p>${gloss("GATEWAY")}` },
     { title: "The internet", rings: ["net"], hl: m => ({ ids: ids(m, n => n.ring === "net"), rings: ["net"], edges: true }),
-      text: orgNodes.length ? `<p>Apps here are talking to ${plural(pub, "internet host")} run by ${plural(orgNodes.length, "organisation")}${named.length ? `, mostly ${named.slice(0, 3).map(n => `<b>${E(n.label)}</b>`).join(", ")}` : ""}.</p>
+      text: orgNodes.length ? `<p>Apps here are talking to ${plural(pub, "internet host")} run by ${plural(orgNodes.length, "organization")}${named.length ? `, mostly ${named.slice(0, 3).map(n => `<b>${E(n.label)}</b>`).join(", ")}` : ""}.</p>
         <p>The names come from reverse DNS and known address ranges, so treat them as a good guess rather than proof. Click one to see which servers and apps are involved.</p>`
         : `<p>No connections to the internet are visible right now.</p>` },
     { title: "DNS and Pi-hole", focus: pi ? "d:" + pi.ip : null, hl: m => ({ ids: pi ? new Set(["d:" + pi.ip]) : new Set() }),
@@ -348,7 +348,7 @@ function lessons(s) {
   if (s.devices.some(d => (d.services || []).length)) out.push(["How devices introduce themselves", L.glossary.mDNS]);
   const risky = s.devices.flatMap(d => (d.open_ports || []).filter(p => p.info.risk >= 2).map(p => [d, p]))[0];
   if (risky) out.push([`Port ${risky[1].port} on ${risky[0].display_name}`, `${risky[1].info.about} ${risky[1].info.risk_note}`]);
-  out.push(["The router", L.glossary.GATEWAY], ["ARP: your neighbour list", L.glossary.ARP], ["Pi-hole and DNS", L.glossary.PIHOLE], ["Connections that linger", L.glossary.TIME_WAIT]);
+  out.push(["The router", L.glossary.GATEWAY], ["ARP: your neighbor list", L.glossary.ARP], ["Pi-hole and DNS", L.glossary.PIHOLE], ["Connections that linger", L.glossary.TIME_WAIT]);
   return out;
 }
 
@@ -378,7 +378,7 @@ function home(s) {
 
 // ---------- lesson library ----------
 const CONCEPT_TITLES = { LISTEN: "Listening", ESTABLISHED: "Established connection", TIME_WAIT: "TIME_WAIT", CLOSE_WAIT: "CLOSE_WAIT", SYN_SENT: "SYN_SENT",
-  ARP: "ARP: the neighbour list", MAC: "MAC address", RANDOM_MAC: "Private MAC address", mDNS: "mDNS and Bonjour", SSDP: "SSDP and UPnP", GATEWAY: "The router (gateway)", PIHOLE: "Pi-hole" };
+  ARP: "ARP: the neighbor list", MAC: "MAC address", RANDOM_MAC: "Private MAC address", mDNS: "mDNS and Bonjour", SSDP: "SSDP and UPnP", GATEWAY: "The router (gateway)", PIHOLE: "Pi-hole" };
 // Which nodes on the map illustrate each concept.
 const CONCEPT_SPOT = {
   LISTEN: m => ids(m, n => n.ring === "app" && n.ref.listening.length),

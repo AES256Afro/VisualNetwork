@@ -2,7 +2,7 @@
 
 What the programs, servers and ports that VisualNetwork shows are, why they use the network, and what would be a red flag. The app shows the same text when you click something; this file is generated from it by `scripts/gen_field_guide.py`.
 
-Contents: [How verdicts work](#how-verdicts-work) · [Programs](#programs) · [Organisations](#organisations) · [Ports](#ports) · [Concepts](#concepts)
+Contents: [How verdicts work](#how-verdicts-work) · [Programs](#programs) · [Organizations](#organizations) · [Ports](#ports) · [Concepts](#concepts)
 
 ## How verdicts work
 
@@ -13,7 +13,7 @@ Contents: [How verdicts work](#how-verdicts-work) · [Programs](#programs) · [O
 | Check you set this up | Could be legitimate (remote access, tunnels, exposed servers). Confirm you installed it. |
 | Looks dangerous | Matches a pattern commonly used by malware or attackers. |
 
-Signals that raise a verdict: a system process name running from outside the system folders; a program running from Downloads, a temp folder or the Trash; remote-access, tunnel and peer-to-peer software; command shells holding internet connections; connections to the remote ports below; an unidentified server on an uncommon port; a program talking to organisations it does not normally use; risky services reachable from other devices.
+Signals that raise a verdict: a system process name running from outside the system folders; a program running from Downloads, a temp folder or the Trash; remote-access, tunnel and peer-to-peer software; command shells holding internet connections; connections to the remote ports below; an unidentified server on an uncommon port; a program talking to organizations it does not normally use; risky services reachable from other devices.
 
 ### Remote ports that stand out
 
@@ -788,7 +788,7 @@ Stop or allow: macOS: System Settings > General > Sharing > File Sharing. Linux:
 Process names: `sshd`, `sshd-session`, `sshd.exe`  
 Accepts SSH logins to this computer. On macOS this is Remote Login.  
 Network: Listens on TCP 22.  
-Red flag: Logins from addresses you do not recognise. Prefer key-based logins and disable passwords.  
+Red flag: Logins from addresses you do not recognize. Prefer key-based logins and disable passwords.  
 Stop or allow: macOS: System Settings > General > Sharing > Remote Login. Windows: Services > OpenSSH SSH Server. Linux: systemctl disable --now ssh.  
 
 ### Cloud sync
@@ -956,7 +956,7 @@ _Carries traffic through an encrypted tunnel. Disconnect from its menu to stop i
 **Cisco Secure Client (AnyConnect)** (Cisco · macOS, Windows, Linux)
 Process names: `vpnagentd`, `vpnagent.exe`, `Cisco Secure Client`, `Cisco AnyConnect Secure Mobility Client`, `vpnui.exe`, `csc_ui.exe`  
 A corporate VPN client.  
-Network: TLS and DTLS (UDP 443) to your organisation's VPN gateway.  
+Network: TLS and DTLS (UDP 443) to your organization's VPN gateway.  
 
 **Cloudflare WARP** (Cloudflare · macOS, Windows, Linux)
 Process names: `Cloudflare WARP`, `warp-svc`, `warp-svc.exe`, `Cloudflare WARP.exe`  
@@ -972,7 +972,7 @@ Network: Encrypted tunnel to ExpressVPN servers.
 **GlobalProtect** (Palo Alto Networks · macOS, Windows, Linux)
 Process names: `GlobalProtect`, `PanGPS`, `PanGPA`, `PanGPS.exe`, `PanGPA.exe`  
 A corporate VPN client.  
-Network: TLS and IPsec to your organisation's gateway.  
+Network: TLS and IPsec to your organization's gateway.  
 
 **Mullvad VPN** (Mullvad · macOS, Windows, Linux)
 Process names: `Mullvad VPN`, `mullvad-daemon`, `mullvad-daemon.exe`  
@@ -1096,7 +1096,7 @@ Normally talks to: Slack, Amazon AWS, Amazon, Cloudflare
 **Telegram** (Telegram · macOS, Windows, Linux)
 Process names: `Telegram`, `Telegram.exe`, `telegram-desktop`  
 Telegram desktop.  
-Network: Connects to Telegram's data centres (443 and others).  
+Network: Connects to Telegram's data centers (443 and others).  
 Normally talks to: Telegram  
 
 **Webex** (Cisco · macOS, Windows, Linux)
@@ -1619,9 +1619,9 @@ Process names: `Muse`
 An app named Muse. Several unrelated products use this name; check the signer below to see which one this is.  
 Network: HTTPS to its vendor.  
 
-## Organisations
+## Organizations
 
-| Organisation | Kind | What their servers are | Address ranges |
+| Organization | Kind | What their servers are | Address ranges |
 |---|---|---|---|
 | Akamai | cdn | One of the largest CDNs: delivers downloads and media for Apple, Microsoft, game stores and many others. | 23.32.0.0/11, 104.64.0.0/10, 2.16.0.0/13, 184.24.0.0/13 |
 | Amazon | other | Amazon's own services: shopping, Alexa, Fire TV, Kindle, Prime Video. |  |
@@ -1696,7 +1696,7 @@ Network: HTTPS to its vendor.
 | Spotify | streaming | Spotify music streaming (hosted on Google Cloud, so it often shows as Google Cloud). |  |
 | Tailscale | vpn | Tailscale's coordination and DERP relay servers. Your actual devices on the tailnet use 100.64.0.0/10 addresses. |  |
 | TeamViewer | other | TeamViewer's routing servers for remote sessions. |  |
-| Telegram | social | Telegram's data centres. | 91.105.192.0/23, 91.108.4.0/22, 91.108.8.0/22, 91.108.12.0/22, 91.108.16.0/22, 91.108.20.0/22, 91.108.56.0/22, 95.161.64.0/20, 149.154.160.0/20, 185.76.151.0/24 |
+| Telegram | social | Telegram's data centers. | 91.105.192.0/23, 91.108.4.0/22, 91.108.8.0/22, 91.108.12.0/22, 91.108.16.0/22, 91.108.20.0/22, 91.108.56.0/22, 95.161.64.0/20, 149.154.160.0/20, 185.76.151.0/24 |
 | TP-Link | other | TP-Link routers and Kasa/Tapo smart plugs and cameras. |  |
 | Tuya | other | Tuya's IoT cloud, used by many cheap smart plugs, bulbs and cameras sold under other brands. |  |
 | Twitch | streaming | Twitch live streaming (owned by Amazon). |  |
@@ -1717,7 +1717,7 @@ Network: HTTPS to its vendor.
 | 20 | FTP data | Data channel for classic FTP transfers. |  |
 | 21 | FTP | File Transfer Protocol. Sends usernames and passwords in plain text. | Anyone on the network path can read FTP logins. Use SFTP (port 22) instead. |
 | 22 | SSH | Secure Shell: encrypted remote login and file copy (sftp/scp). | Fine when key-based. Password logins on SSH get brute-forced if exposed to the internet. |
-| 23 | Telnet | Unencrypted remote login from the 1970s. Common on cheap routers and IoT gear. | Telnet sends everything in clear text and is a favourite target of IoT botnets such as Mirai. |
+| 23 | Telnet | Unencrypted remote login from the 1970s. Common on cheap routers and IoT gear. | Telnet sends everything in clear text and is a favorite target of IoT botnets such as Mirai. |
 | 25 | SMTP | Mail transfer between mail servers. |  |
 | 53 | DNS | Domain Name System: turns names like example.com into IP addresses. Pi-hole listens here. | An open DNS resolver reachable from the internet can be abused for amplification attacks. |
 | 67 | DHCP server | Hands out IP addresses on the LAN. Usually the router. |  |
@@ -1860,7 +1860,7 @@ Network: HTTPS to its vendor.
 **TIME WAIT**: A connection that just closed. The OS keeps it briefly so late packets are not misread.  
 **CLOSE WAIT**: The other side closed the connection, and the local program has not closed its end yet.  
 **SYN SENT**: This computer is trying to open a connection and is waiting for an answer.  
-**ARP**: Address Resolution Protocol: how devices on the same LAN learn each other's hardware (MAC) address. The ARP table is the list of neighbours this computer has talked to recently.  
+**ARP**: Address Resolution Protocol: how devices on the same LAN learn each other's hardware (MAC) address. The ARP table is the list of neighbors this computer has talked to recently.  
 **MAC**: Hardware address of a network card. The first half (OUI) identifies the manufacturer.  
 **RANDOM MAC**: A locally administered MAC (second hex digit 2, 6, A or E). Phones and laptops use these as 'private Wi-Fi addresses', so the vendor cannot be looked up.  
 **mDNS**: Multicast DNS (Bonjour). Devices announce names and services such as _airplay._tcp or _googlecast._tcp on the LAN without a DNS server.  

@@ -239,7 +239,7 @@ function openEvent(e) {
 function eventDetail(e) {
   const r = { ip: e.ip, host: e.host, scope: e.scope };
   const rows = [["When", `${clock(e.t)} (${VN.ago(e.t)})`], ["Type", evMeta(e)[0]], ["Program", e.process],
-    ["Remote", e.ip ? `${e.host || e.ip}${e.port ? ":" + e.port : ""}` : ""], ["Organisation", e.ip && e.scope ? VN.orgOf(r) : ""]].filter(x => x[1]);
+    ["Remote", e.ip ? `${e.host || e.ip}${e.port ? ":" + e.port : ""}` : ""], ["Organization", e.ip && e.scope ? VN.orgOf(r) : ""]].filter(x => x[1]);
   return `<div class="vn-detail"><div class="vn-detail-head">${I("dns", 28)}<div><h2>${E(evMeta(e)[0])}</h2><p>${E(e.text)}</p></div></div>
     <section><h3>Event</h3>${rows.map(([k, v]) => `<div class="vn-kv"><span>${k}</span><b>${E(v)}</b></div>`).join("")}</section>
     ${e.port ? `<section><h3>Port</h3><div class="vn-chips">${VN.portChip({ port: e.port })}</div><p class="vn-muted">${E(VN.learn?.ports?.[e.port]?.about || "")}</p></section>` : ""}
@@ -571,14 +571,14 @@ function ports(s) {
 function conns(s) {
   const cols = [
     { k: "host", h: "Remote host", r: r => who(r.scope === "public" ? "globe" : "router", VN.remoteLabel(r), r.ip), v: r => VN.remoteLabel(r) },
-    { k: "org", h: "Organisation", v: r => VN.orgOf(r), r: r => E(VN.orgOf(r)) },
+    { k: "org", h: "Organization", v: r => VN.orgOf(r), r: r => E(VN.orgOf(r)) },
     { k: "ports", h: "Ports", v: r => r.ports[0], r: r => `<div class="vn-chips" style="margin:0">${r.ports.map(p => VN.portChip({ port: p })).join("")}</div>` },
     { k: "processes", h: "Apps", v: r => r.processes.join(), r: r => E(r.processes.join(", ")) },
     { k: "count", h: "Conns", def: true, v: r => -r.count, r: r => r.count },
     { k: "scope", h: "Scope", r: r => `<span class="badge">${E(r.scope)}</span>` },
   ];
   const rows = sortRows("conns", s.remotes.filter(r => hit(filt.conns, r.ip, r.host, VN.orgOf(r), r.processes.join(" "), r.ports.join(" "))), cols);
-  $("p-conns").innerHTML = `<div class="card"><div class="filters">${filterInput("conns", "Filter by host, organisation, app, port…")}</div>
+  $("p-conns").innerHTML = `<div class="card"><div class="filters">${filterInput("conns", "Filter by host, organization, app, port…")}</div>
     ${rows.length ? table("conns", rows, cols) : `<p class="vn-muted">No connections match.</p>`}</div>`;
   const root = $("p-conns");
   bindFilter(root, "conns");

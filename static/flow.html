@@ -205,7 +205,7 @@ function trafficModel(s) {
     cols: ["App on this computer", "Service", "Other end"], units: ["connection", "connections"],
     info, agg, fixed: {},
     caption: `Each band is one or more <b>live connections</b> from this computer. Left: the app that opened it. Middle: the service, named by its port (<b>in</b> means another machine connected to this one). Right: who runs the other end, guessed from its hostname or IP range. Wider bands carry more connections.${hidden}`,
-    summary: [[conns.length, "connections"], [apps.size, "apps"], [orgs.size, "organisations"], [s.remotes.filter(r => r.scope === "public").length, "internet hosts"]],
+    summary: [[conns.length, "connections"], [apps.size, "apps"], [orgs.size, "organizations"], [s.remotes.filter(r => r.scope === "public").length, "internet hosts"]],
     empty: conns.length ? null : { title: "No live connections", text: `Nothing on this computer has an established connection to another machine right now (or the apps that do are hidden; ${VN.elevate(s)}).` },
     segColor: f => originColor(f.keys[0]), nodeColor: n => n.col === 0 ? (n.kind === "other" ? "var(--other)" : originColor(n.id)) : (n.kind === "other" ? "var(--other)" : "var(--node)"),
   };
@@ -577,7 +577,7 @@ function orgDetail(org, s) {
   const rs = s.remotes.filter(r => r.scope !== "private" && r.scope !== "link-local" && VN.orgOf(r) === org);
   return `<div class="vn-detail">${head("globe", org, `${rs.length} server${rs.length === 1 ? "" : "s"} this computer is talking to`)}
     ${rs.map(r => `<section><div class="vn-kv"><span>${E(VN.remoteLabel(r))}</span><b>${r.ports.join(", ")}</b></div><p class="vn-muted">${E(r.ip)} · ${r.processes.map(E).join(", ")} · ${r.count} conn</p></section>`).join("") || `<p class="vn-muted">No current connections.</p>`}
-    <section><p class="vn-muted">The organisation is a best guess from reverse DNS (which the IP's owner controls) or well-known IP ranges.</p></section></div>`;
+    <section><p class="vn-muted">The organization is a best guess from reverse DNS (which the IP's owner controls) or well-known IP ranges.</p></section></div>`;
 }
 function domainDetail(dom, s) {
   const q = (s.pihole?.queries || []).filter(x => regDomain(x.domain) === dom);
@@ -661,8 +661,8 @@ function chrome(m, s) {
   const lg = $("legend");
   if (m.empty) lg.innerHTML = "";
   else if (mode === "exposure") lg.innerHTML = RISK.map(r => `<span><i style="background:${r.color}"></i>${r.label}</span>`).reverse().join("");
-  else if (mode === "dns") lg.innerHTML = `<span><i style="background:var(--vn-high)"></i>Blocked by Pi-hole</span><span>Other colours: one per device</span>`;
-  else lg.innerHTML = `<span>Colours: one per app</span><span>Hover a band or a bar to trace it, click a bar for details</span>`;
+  else if (mode === "dns") lg.innerHTML = `<span><i style="background:var(--vn-high)"></i>Blocked by Pi-hole</span><span>Other colors: one per device</span>`;
+  else lg.innerHTML = `<span>Colors: one per app</span><span>Hover a band or a bar to trace it, click a bar for details</span>`;
 }
 
 function render(force) {

@@ -165,8 +165,8 @@ function ref(s) {
     ${cats.map(k => `<div class="cat"><h3 style="font-size:13px;margin:0 0 4px">${E(C.categories[k].label)}</h3><p class="vn-muted" style="margin:0 0 6px">${E(C.categories[k].control)}</p>
       ${byCat[k].map(e => `<div class="entry"><h4>${E(e.title)} ${e.vendor ? `<span class="vn-muted" style="font-weight:400">${E(e.vendor)}</span>` : ""} ${running.has(e.id) ? `<span class="seen">seen</span>` : ""} ${e.risk >= 2 ? VN.verdictBadge(e.risk >= 3 ? "danger" : "caution") : ""} <code>${E((e.names || []).slice(0, 4).join(", "))}</code></h4>
         <p>${E(e.what)}</p>${e.network ? `<p class="vn-muted">${E(e.network)}</p>` : ""}${e.watch ? `<p class="v-caution">Red flag: ${E(e.watch)}</p>` : ""}</div>`).join("")}</div>`).join("") || `<p class="empty">No programs match.</p>`}
-    <h2>Organisations (${C.orgs.length})</h2>
-    ${orgs.map(o => `<div class="entry"><h4>${E(o.name)} <span class="vn-tag">${E(o.kind)}</span> ${orgsSeen.has(o.name) ? `<span class="seen">seen</span>` : ""}</h4><p>${E(o.about)}</p>${o.nets?.length ? `<p class="vn-muted">Address ranges: ${o.nets.map(E).join(", ")}</p>` : ""}</div>`).join("") || `<p class="empty">No organisations match.</p>`}
+    <h2>Organizations (${C.orgs.length})</h2>
+    ${orgs.map(o => `<div class="entry"><h4>${E(o.name)} <span class="vn-tag">${E(o.kind)}</span> ${orgsSeen.has(o.name) ? `<span class="seen">seen</span>` : ""}</h4><p>${E(o.about)}</p>${o.nets?.length ? `<p class="vn-muted">Address ranges: ${o.nets.map(E).join(", ")}</p>` : ""}</div>`).join("") || `<p class="empty">No organizations match.</p>`}
     <h2>Ports (${Object.keys(L.ports).length})</h2>
     <table><thead><tr><th>Port</th><th>Service</th><th>What it is</th><th>Why it matters</th></tr></thead><tbody>
     ${ports.map(([p, v]) => `<tr class="click" data-port="${p}"><td><b>${p}</b></td><td>${E(v.name)}</td><td>${E(v.about)}</td><td class="${v.risk >= 3 ? "v-danger" : v.risk === 2 ? "v-caution" : ""}">${E(v.risk_note)}</td></tr>`).join("")}

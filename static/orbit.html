@@ -23,7 +23,6 @@
   header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px 18px; padding: 20px 32px 0; flex-wrap: wrap; }
   header .title { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
   header h1 { font: 600 30px/1 var(--serif); margin: 0; letter-spacing: -.01em; }
-  header h1 em { color: var(--vn-accent); font-style: italic; }
   header .meta { color: var(--vn-muted); font-size: 13px; }
   nav.views { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--vn-line); border-radius: 999px; }
   nav.views a { color: var(--vn-muted); text-decoration: none; font-size: 13px; padding: 4px 11px; border-radius: 999px; }
@@ -162,7 +161,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="title"><h1>Your network, <em>in orbit</em></h1><span class="meta" id="meta"></span></div>
+    <div class="title"><h1>Orbit</h1><span class="meta" id="meta"></span></div>
     <nav class="views" id="views" aria-label="Views"></nav>
     <div class="acts"><span class="job" id="job"></span>
       <button class="primary" id="bTour">Take the tour</button><button id="bLib">Lessons</button>
@@ -174,7 +173,7 @@
     <div class="zoomctl"><button id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button id="zReset" title="Reset view" aria-label="Reset view">⟲</button></div>
     <div class="spotchip" id="spot" hidden><span id="spotLabel"></span><button id="spotX" aria-label="Clear highlight">×</button></div>
     <div class="tourcard" id="tour" hidden></div>
-    <div class="note" id="note">Hover anything to trace who it talks to; click to read about it. Scroll to zoom, drag to pan, double-click to reset. Rings from the centre: this computer, its apps, devices on your network, the internet.</div>
+    <div class="note" id="note">Hover anything to trace who it talks to; click to read about it. Scroll to zoom, drag to pan, double-click to reset. Rings from the center: this computer, its apps, devices on your network, the internet.</div>
     <div class="key"><span><i style="background:var(--app)"></i>apps</span><span><i style="background:var(--lan)"></i>local devices</span><span><i style="background:var(--net)"></i>internet</span><span><i style="background:var(--vn-high)"></i>findings</span><span><i class="new"></i>new device</span><span><i class="off"></i>offline</span></div>
   </div>
   <aside id="side"></aside>
